@@ -192,7 +192,7 @@ async def manda(st: dict, rota: str, x: dict) -> bool:
             r = await c.post(st["url"] + rota, json=x)
         return r.status_code == 200
     except httpx.HTTPError as e:
-        log.info("segundo %s: %s", rota, type(e).__name__)
+        log.info("segundo %s: %s %s", rota, type(e).__name__, str(e)[:100])
         return False
 
 
@@ -317,7 +317,8 @@ async def passo(db: Session, so_dono: bool = False) -> dict:  # noqa: C901
         v = await estado(st)
         if v:
             st["vivo"] = datetime.now(timezone.utc).isoformat(timespec="seconds")
-            st["precos"] = sum(1 for t in v["precos"].values() if v["em"] - t < 60_000)
+            st["precos"] = sum(1 for t in v["precos"].values() if v["em"] - t < 15_000)
+            log.info("vigia ao segundo: %d preços frescos de %d, fonte %s, recusas %s, github %s, %d níveis, %d telemóveis", st["precos"], len(v["precos"]), v.get("fonte"), v.get("recusas"), v.get("github") or "ok", v.get("niveis") or 0, v.get("telemoveis") or 0)
             alerts.esquece(db, st["uid"], [hashlib.sha256(x.encode()).hexdigest()[:12] for x in v.get("mortos") or []])
             db.commit()  # nunca falar com a internet com a base de dados presa
         tk, tgh, fh = _segredos()

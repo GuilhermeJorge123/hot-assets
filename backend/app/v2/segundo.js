@@ -3,7 +3,7 @@
  * Não decide nada: recebe da app uma lista de preços a vigiar ("níveis"), cada um já com o texto do aviso, e avisa o telemóvel no momento em
  * que o preço lá chega. Também acorda a análise no GitHub e mostra os preços ao vivo na página do telemóvel.
  *
- * - Cripto: preços da Binance (reserva: Coinbase), de 2 em 2 segundos, 24 horas por dia.
+ * - Cripto: preços da Binance (reservas: Kraken e Coinbase), de 2 em 2 segundos, 24 horas por dia.
  * - Ações: negócios da Finnhub em direto, só com a bolsa americana aberta (reserva: cotações da Finnhub, uma a uma).
  * - Um só objeto, sempre o mesmo. Trabalha em turnos de 50 segundos: cada turno marca o seguinte, e um relógio de 5 em 5 minutos
  *   volta a pô-lo a andar se algum falhar.
@@ -12,7 +12,7 @@ import { DurableObject } from "cloudflare:workers";
 
 const TURNO = 50_000, PASSO = 2_250, MAX_PAGINAS = 30, DIA = 86_400_000;
 const BINANCE = ["https://data-api.binance.vision", "https://api.binance.com"];
-const COINBASE = "https://api.exchange.coinbase.com";
+const KRAKEN = "https://api.kraken.com", COINBASE = "https://api.exchange.coinbase.com";
 const espera = (ms) => new Promise((r) => setTimeout(r, ms));
 const resposta = (x, s = 200) => new Response(JSON.stringify(x), { status: s, headers: { "content-type": "application/json" } });
 
@@ -63,8 +63,6 @@ export class Vigia extends DurableObject {
     this.p = {}; // símbolo -> { p: preço, t: quando }
     this.antes = {}; // o que já foi mostrado às páginas
     this.vistos = {}; // nível -> quando começou a estar cumprido
-    this.binance = 0;
-    this.fb = 0;
     this.pausa = {}; // fonte -> até quando não se tenta
     ctx.blockConcurrencyWhile(async () => {
       const g = await ctx.storage.get(["dono", "mercado", "marcas", "volta", "pedido", "mortos"]);
@@ -81,7 +79,7 @@ export class Vigia extends DurableObject {
     const u = new URL(r.url);
     if (u.pathname === "/ao-vivo") return this.pagina(r);
     if (u.pathname === "/acorda") { await this.acorda(); return resposta({ ok: true }); }
-    if (u.pathname === "/estado") return resposta({ em: Date.now(), precos: Object.fromEntries(Object.entries(this.p).map(([s, x]) => [s, x.t])), niveis: this.niveis().length, telemoveis: this.telemoveis().length, mortos: this.mortos, volta: this.volta, pedido: this.pedido, bolsa: this.aberta(), erro: this.erro ?? null, marcas: Object.keys(this.marcas) });
+    if (u.pathname === "/estado") return resposta({ em: Date.now(), precos: Object.fromEntries(Object.entries(this.p).map(([s, x]) => [s, x.t])), niveis: this.niveis().length, telemoveis: this.telemoveis().length, mortos: this.mortos, volta: this.volta, pedido: this.pedido, bolsa: this.aberta(), fonte: this.fonte ?? null, recusas: this.recusas, github: this.erroGh ?? null, marcas: Object.keys(this.marcas) });
     const b = await r.json();
     if (u.pathname === "/dono") { // o que já foi avisado antes de haver vigia não volta a sair
       for (const m of b.feitas ?? []) this.marcas[m] ??= Date.now();
@@ -143,37 +141,55 @@ export class Vigia extends DurableObject {
   aberta(t = Date.now()) { return (this.mercado.sessoes ?? []).some(([a, b]) => t >= a && t < b); }
   poe(s, p, t) { if (p > 0 && Number.isFinite(p)) this.p[s] = { p, t }; }
 
+  /** Cada fonte recusa por razões suas (há serviços que barram a Cloudflare): se uma falha 3 vezes, descansa e passa-se à seguinte. */
   async cripto() {
     const v = this.moedas(), agora = Date.now();
     if (!v.length) return 0;
-    if (agora >= (this.pausa.binance ?? 0)) {
-      try {
-        const q = encodeURIComponent(JSON.stringify(v.map((s) => this.par(s))));
-        const r = await fetch(`${BINANCE[this.binance]}/api/v3/ticker/price?symbols=${q}`, { signal: AbortSignal.timeout(4_000) });
-        if (!r.ok) throw new Error(`binance ${r.status}`);
-        const de = Object.fromEntries(v.map((s) => [this.par(s), s])), t = Date.now();
-        for (const x of await r.json()) this.poe(de[x.symbol], Number(x.price), t);
-        this.fb = 0;
-        return 1;
-      } catch (e) {
-        this.erro = String(e.message ?? e).slice(0, 80);
-        this.binance = 1 - this.binance;
-        if (++this.fb >= 4) { this.pausa.binance = agora + 5 * 60_000; this.fb = 0; }
-        return 1;
-      }
+    const f = Object.keys(this.fontes).find((k) => agora >= (this.pausa[k] ?? 0)) ?? "coinbase";
+    try {
+      const n = await this.fontes[f](v);
+      this.falhas[f] = 0;
+      this.fonte = f;
+      return n;
+    } catch (e) {
+      const m = String(e.message ?? e).slice(0, 60), barrada = /\b(401|403|418|451)\b/.test(m);
+      this.recusas[f] = m;
+      if ((this.falhas[f] = (this.falhas[f] ?? 0) + 1) >= 3) { this.pausa[f] = agora + (barrada ? 60 : 3) * 60_000; this.falhas[f] = 0; }
+      return 1;
     }
-    // reserva: uma moeda de cada vez, primeiro as que têm avisos à espera
-    const com = new Set(this.niveis().map((x) => x.s)), vez = (s) => Math.max(this.p[s]?.t ?? 0, this.pausa[`c:${s}`] ?? 0) - (com.has(s) ? 60_000 : 0);
-    const velhas = [...v].sort((a, b) => vez(a) - vez(b)).slice(0, 1);
-    for (const s of velhas) {
-      this.pausa[`c:${s}`] = agora;
-      try {
-        const r = await fetch(`${COINBASE}/products/${s}-USD/ticker`, { headers: { "user-agent": "HotAssets" }, signal: AbortSignal.timeout(4_000) });
-        this.poe(s, r.ok ? Number((await r.json()).price) : NaN, Date.now());
-      } catch { /* fica para a seguinte */ }
-    }
-    return velhas.length;
   }
+  falhas = {};
+  recusas = {};
+  fontes = {
+    binance: async (v) => {
+      const q = encodeURIComponent(JSON.stringify(v.map((s) => this.par(s)))), de = Object.fromEntries(v.map((s) => [this.par(s), s]));
+      const r = await fetch(`${BINANCE[(this.falhas.binance ?? 0) % 2]}/api/v3/ticker/price?symbols=${q}`, { signal: AbortSignal.timeout(4_000) });
+      if (!r.ok) throw new Error(`${r.status}`);
+      const t = Date.now();
+      for (const x of await r.json()) this.poe(de[x.symbol], Number(x.price), t);
+      return 1;
+    },
+    kraken: async (v) => { // o meio entre quem compra e quem vende: nas moedas menos trocadas, o último negócio pode ser velho
+      const r = await fetch(`${KRAKEN}/0/public/Ticker?pair=${v.map((s) => ({ BTC: "XBT", DOGE: "XDG" }[s] ?? s) + "USD").join(",")}`, { headers: { "user-agent": "HotAssets" }, signal: AbortSignal.timeout(4_000) });
+      if (!r.ok) throw new Error(`${r.status}`);
+      const x = await r.json(), t = Date.now();
+      if (!Object.keys(x.result ?? {}).length) throw new Error(String(x.error?.[0] ?? "vazio"));
+      for (const [k, q] of Object.entries(x.result)) {
+        const b = k.replace(/^X(.+)ZUSD$/, "$1").replace(/USD$/, ""), a = Number(q.a[0]), c = Number(q.b[0]);
+        this.poe({ XBT: "BTC", XDG: "DOGE" }[b] ?? b, a > 0 && c > 0 && a / c < 1.005 ? (a + c) / 2 : Number(q.c[0]), t);
+      }
+      return 1;
+    },
+    coinbase: async (v) => { // uma moeda de cada vez, primeiro as que têm avisos à espera
+      const com = new Set(this.niveis().map((x) => x.s)), vez = (s) => Math.max(this.p[s]?.t ?? 0, this.pausa[`c:${s}`] ?? 0) - (com.has(s) ? 60_000 : 0);
+      const s = [...v].sort((a, b) => vez(a) - vez(b))[0];
+      this.pausa[`c:${s}`] = Date.now();
+      const r = await fetch(`${COINBASE}/products/${s}-USD/ticker`, { headers: { "user-agent": "HotAssets" }, signal: AbortSignal.timeout(4_000) });
+      if (r.ok) this.poe(s, Number((await r.json()).price), Date.now());
+      else if (r.status !== 404) throw new Error(`${r.status}`);
+      return 1;
+    },
+  };
 
   /** Liga-se aos negócios das ações enquanto a bolsa está aberta, e troca a lista quando ela muda. */
   liga() {
