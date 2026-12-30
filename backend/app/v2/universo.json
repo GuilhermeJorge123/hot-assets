@@ -1,0 +1,1602 @@
+{
+"NVDA": {
+"n": "NVIDIA Corporation",
+"s": "Semiconductors"
+},
+"MU": {
+"n": "Micron Technology, Inc.",
+"s": "Semiconductors"
+},
+"AAPL": {
+"n": "Apple Inc.",
+"s": "Technology"
+},
+"AMD": {
+"n": "Advanced Micro Devices, Inc.",
+"s": "Semiconductors"
+},
+"TSLA": {
+"n": "Tesla, Inc.",
+"s": "Automobiles"
+},
+"MSFT": {
+"n": "Microsoft Corporation",
+"s": "Technology"
+},
+"META": {
+"n": "Meta Platforms, Inc.",
+"s": "Media"
+},
+"SNDK": {
+"n": "Sandisk Corporation",
+"s": "Technology"
+},
+"AMZN": {
+"n": "Amazon.com, Inc.",
+"s": "Retail"
+},
+"GOOGL": {
+"n": "Alphabet Inc.",
+"s": "Media"
+},
+"AVGO": {
+"n": "Broadcom Inc.",
+"s": "Semiconductors"
+},
+"INTC": {
+"n": "Intel Corporation",
+"s": "Semiconductors"
+},
+"GOOG": {
+"n": "Alphabet Inc.",
+"s": "Media"
+},
+"MRVL": {
+"n": "Marvell Technology, Inc.",
+"s": "Semiconductors"
+},
+"ORCL": {
+"n": "Oracle Corp.",
+"s": "Technology"
+},
+"PLTR": {
+"n": "Palantir Technologies Inc.",
+"s": "Technology"
+},
+"LLY": {
+"n": "Eli Lilly & Co.",
+"s": "Pharmaceuticals"
+},
+"LITE": {
+"n": "Lumentum Holdings Inc.",
+"s": "Communications"
+},
+"NBIS": {
+"n": "Nebius Group Nv",
+"s": "Technology"
+},
+"CRWV": {
+"n": "CoreWeave, Inc.",
+"s": "Technology"
+},
+"BE": {
+"n": "Bloom Energy Corp.- A",
+"s": "Electrical Equipment"
+},
+"STX": {
+"n": "Seagate Technology Holdings",
+"s": "Technology"
+},
+"DELL": {
+"n": "Dell Technologies -C",
+"s": "Technology"
+},
+"MRNA": {
+"n": "Moderna, Inc.",
+"s": "Biotechnology"
+},
+"GEV": {
+"n": "GE Vernova Inc.",
+"s": "Electrical Equipment"
+},
+"AMAT": {
+"n": "Applied Materials, Inc.",
+"s": "Semiconductors"
+},
+"PANW": {
+"n": "Palo Alto Networks, Inc.",
+"s": "Technology"
+},
+"WDC": {
+"n": "Western Digital Corporation",
+"s": "Technology"
+},
+"WMT": {
+"n": "Walmart Inc.",
+"s": "Retail"
+},
+"LRCX": {
+"n": "Lam Research Corp.",
+"s": "Semiconductors"
+},
+"NFLX": {
+"n": "Netflix, Inc.",
+"s": "Media"
+},
+"CSCO": {
+"n": "Cisco Systems Inc.",
+"s": "Communications"
+},
+"MSTR": {
+"n": "Strategy Inc",
+"s": "Crypto"
+},
+"CRWD": {
+"n": "Crowdstrike Holdings Inc. - A",
+"s": "Technology"
+},
+"JPM": {
+"n": "JPMorgan Chase & Co.",
+"s": "Banking"
+},
+"COST": {
+"n": "Costco Wholesale Corporation",
+"s": "Retail"
+},
+"UNH": {
+"n": "UnitedHealth Group Incorporated",
+"s": "Health Care"
+},
+"TXN": {
+"n": "Texas Instruments Inc.",
+"s": "Semiconductors"
+},
+"XOM": {
+"n": "ExxonMobil Holdings Corporation",
+"s": "Energy"
+},
+"CAT": {
+"n": "Caterpillar Inc.",
+"s": "Machinery"
+},
+"COHR": {
+"n": "Coherent Corp.",
+"s": "Electrical Equipment"
+},
+"QCOM": {
+"n": "Qualcomm Inc.",
+"s": "Semiconductors"
+},
+"GS": {
+"n": "Goldman Sachs Group Inc.",
+"s": "Financial Services"
+},
+"MA": {
+"n": "Mastercard Incorporated",
+"s": "Financial Services"
+},
+"APP": {
+"n": "Applovin Corp.-Class A",
+"s": "Media"
+},
+"NOW": {
+"n": "Servicenow Inc.",
+"s": "Technology"
+},
+"SHOP": {
+"n": "Shopify Inc.",
+"s": "Technology"
+},
+"ADI": {
+"n": "Analog Devices Inc.",
+"s": "Semiconductors"
+},
+"KO": {
+"n": "The Coca-Cola Company",
+"s": "Beverages"
+},
+"CVX": {
+"n": "Chevron Corp.",
+"s": "Energy"
+},
+"CRM": {
+"n": "Salesforce Inc.",
+"s": "Technology"
+},
+"ABBV": {
+"n": "Abbvie Inc.",
+"s": "Biotechnology"
+},
+"HD": {
+"n": "The Home Depot, Inc.",
+"s": "Retail"
+},
+"SNOW": {
+"n": "Snowflake Inc.",
+"s": "Technology"
+},
+"MDT": {
+"n": "Medtronic plc",
+"s": "Health Care"
+},
+"MRK": {
+"n": "Merck & Co., Inc.",
+"s": "Pharmaceuticals"
+},
+"ACN": {
+"n": "Accenture plc",
+"s": "Technology"
+},
+"BA": {
+"n": "Boeing Co./The",
+"s": "Aerospace & Defense"
+},
+"ANET": {
+"n": "Arista Networks, Inc.",
+"s": "Communications"
+},
+"NET": {
+"n": "Cloudflare, Inc.",
+"s": "Technology"
+},
+"IREN": {
+"n": "IREN Limited",
+"s": "Crypto"
+},
+"TMO": {
+"n": "Thermo Fisher Scientific Inc.",
+"s": "Life Sciences Tools & Services"
+},
+"VRT": {
+"n": "Vertiv Holdings Co",
+"s": "Electrical Equipment"
+},
+"PEP": {
+"n": "Pepsico Inc.",
+"s": "Beverages"
+},
+"DIS": {
+"n": "Walt Disney Co./The",
+"s": "Media"
+},
+"UBER": {
+"n": "Uber Technologies, Inc.",
+"s": "Road & Rail"
+},
+"AMGN": {
+"n": "Amgen Inc.",
+"s": "Biotechnology"
+},
+"C": {
+"n": "Citigroup Inc.",
+"s": "Banking"
+},
+"MPWR": {
+"n": "Monolithic Power Systems Inc.",
+"s": "Semiconductors"
+},
+"COIN": {
+"n": "Coinbase Global, Inc.",
+"s": "Crypto"
+},
+"CRDO": {
+"n": "Credo Technology Group Holding Ltd",
+"s": "Semiconductors"
+},
+"ALAB": {
+"n": "Astera Labs, Inc.",
+"s": "Semiconductors"
+},
+"MS": {
+"n": "Morgan Stanley",
+"s": "Financial Services"
+},
+"SMCI": {
+"n": "Super Micro Computer, Inc.",
+"s": "Technology"
+},
+"WFC": {
+"n": "Wells Fargo & Company",
+"s": "Banking"
+},
+"VZ": {
+"n": "Verizon Communications Inc.",
+"s": "Telecommunication"
+},
+"GILD": {
+"n": "Gilead Sciences, Inc.",
+"s": "Biotechnology"
+},
+"T": {
+"n": "AT&T Inc.",
+"s": "Telecommunication"
+},
+"RKLB": {
+"n": "Rocket Lab Corp.",
+"s": "Aerospace & Defense"
+},
+"NKE": {
+"n": "NIKE, Inc.",
+"s": "Textiles, Apparel & Luxury Goods"
+},
+"BKNG": {
+"n": "Booking Holdings Inc.",
+"s": "Hotels, Restaurants & Leisure"
+},
+"CEG": {
+"n": "Constellation Energy",
+"s": "Utilities"
+},
+"INTU": {
+"n": "Intuit Inc.",
+"s": "Technology"
+},
+"ADBE": {
+"n": "Adobe Inc.",
+"s": "Technology"
+},
+"VLO": {
+"n": "Valero Energy Corp.",
+"s": "Energy"
+},
+"PM": {
+"n": "Philip Morris International",
+"s": "Tobacco"
+},
+"ETN": {
+"n": "Eaton Corp. Plc",
+"s": "Electrical Equipment"
+},
+"TJX": {
+"n": "The TJX Companies, Inc.",
+"s": "Retail"
+},
+"ISRG": {
+"n": "Intuitive Surgical, Inc.",
+"s": "Health Care"
+},
+"PFE": {
+"n": "Pfizer Inc.",
+"s": "Pharmaceuticals"
+},
+"CIEN": {
+"n": "Ciena Corporation",
+"s": "Communications"
+},
+"MCHP": {
+"n": "Microchip Technology Inc.",
+"s": "Semiconductors"
+},
+"HPE": {
+"n": "Hewlett Packard Enterprise",
+"s": "Technology"
+},
+"NEE": {
+"n": "Nextera Energy Inc.",
+"s": "Utilities"
+},
+"MELI": {
+"n": "MercadoLibre, Inc.",
+"s": "Retail"
+},
+"CVS": {
+"n": "CVS Health Corporation",
+"s": "Health Care"
+},
+"DDOG": {
+"n": "Datadog Inc. - Class A",
+"s": "Technology"
+},
+"INSM": {
+"n": "Insmed Incorporated",
+"s": "Biotechnology"
+},
+"FTNT": {
+"n": "Fortinet, Inc.",
+"s": "Technology"
+},
+"ABT": {
+"n": "Abbott Laboratories",
+"s": "Health Care"
+},
+"SBUX": {
+"n": "Starbucks Corporation",
+"s": "Hotels, Restaurants & Leisure"
+},
+"SYK": {
+"n": "Stryker Corporation",
+"s": "Health Care"
+},
+"DASH": {
+"n": "DoorDash, Inc.",
+"s": "Hotels, Restaurants & Leisure"
+},
+"OKTA": {
+"n": "Okta Inc.",
+"s": "Technology"
+},
+"UNP": {
+"n": "Union Pacific Corp.",
+"s": "Road & Rail"
+},
+"IONQ": {
+"n": "Ionq Inc.",
+"s": "Semiconductors"
+},
+"BLK": {
+"n": "BlackRock, Inc.",
+"s": "Financial Services"
+},
+"REGN": {
+"n": "Regeneron Pharmaceuticals, Inc.",
+"s": "Biotechnology"
+},
+"ABNB": {
+"n": "Airbnb, Inc.",
+"s": "Hotels, Restaurants & Leisure"
+},
+"BMY": {
+"n": "Bristol-Myers Squibb Company",
+"s": "Pharmaceuticals"
+},
+"SOFI": {
+"n": "Sofi Technologies Inc.",
+"s": "Financial Services"
+},
+"DE": {
+"n": "Deere & Co.",
+"s": "Machinery"
+},
+"VRTX": {
+"n": "Vertex Pharmaceuticals Incorporated",
+"s": "Biotechnology"
+},
+"LMT": {
+"n": "Lockheed Martin Corp.",
+"s": "Aerospace & Defense"
+},
+"CLS": {
+"n": "Celestica Inc.",
+"s": "Technology"
+},
+"AAOI": {
+"n": "Applied Optoelectronics, Inc.",
+"s": "Communications"
+},
+"ON": {
+"n": "ON Semiconductor Corporation",
+"s": "Semiconductors"
+},
+"BSX": {
+"n": "Boston Scientific Corp.",
+"s": "Health Care"
+},
+"NEM": {
+"n": "Newmont Corporation",
+"s": "Metals & Mining"
+},
+"CDNS": {
+"n": "Cadence Design Systems, Inc.",
+"s": "Technology"
+},
+"MCK": {
+"n": "McKesson Corporation",
+"s": "Health Care"
+},
+"CMCSA": {
+"n": "Comcast Corp.-Class A",
+"s": "Telecommunication"
+},
+"HWM": {
+"n": "Howmet Aerospace Inc.",
+"s": "Aerospace & Defense"
+},
+"ZS": {
+"n": "Zscaler Inc.",
+"s": "Technology"
+},
+"TGT": {
+"n": "Target Corporation",
+"s": "Retail"
+},
+"HUM": {
+"n": "Humana Inc.",
+"s": "Health Care"
+},
+"ADP": {
+"n": "Automatic Data Processing, Inc.",
+"s": "Professional Services"
+},
+"CRCL": {
+"n": "Circle Internet Group",
+"s": "Crypto"
+},
+"ASTS": {
+"n": "AST SpaceMobile, Inc.",
+"s": "Telecommunication"
+},
+"MAR": {
+"n": "Marriott International, Inc.",
+"s": "Hotels, Restaurants & Leisure"
+},
+"TT": {
+"n": "Trane Technologies Plc",
+"s": "Building"
+},
+"RCL": {
+"n": "Royal Caribbean Cruises Ltd.",
+"s": "Hotels, Restaurants & Leisure"
+},
+"HCA": {
+"n": "HCA Healthcare, Inc.",
+"s": "Health Care"
+},
+"XEL": {
+"n": "Xcel Energy Inc.",
+"s": "Utilities"
+},
+"CB": {
+"n": "Chubb Limited",
+"s": "Insurance"
+},
+"ELV": {
+"n": "Elevance Health Inc.",
+"s": "Health Care"
+},
+"MO": {
+"n": "Altria Group Inc.",
+"s": "Tobacco"
+},
+"BMNR": {
+"n": "Bitmine Immersion Technologies, Inc.",
+"s": "Crypto"
+},
+"RBLX": {
+"n": "Roblox Corporation",
+"s": "Media"
+},
+"KDP": {
+"n": "Keurig Dr Pepper Inc.",
+"s": "Beverages"
+},
+"PH": {
+"n": "Parker-Hannifin Corporation",
+"s": "Machinery"
+},
+"WMB": {
+"n": "The Williams Companies, Inc.",
+"s": "Energy"
+},
+"PGR": {
+"n": "The Progressive Corporation",
+"s": "Insurance"
+},
+"PDD": {
+"n": "PDD Holdings Inc.",
+"s": "Retail"
+},
+"AZO": {
+"n": "Autozone Inc.",
+"s": "Retail"
+},
+"PYPL": {
+"n": "PayPal Holdings, Inc.",
+"s": "Financial Services"
+},
+"F": {
+"n": "Ford Motor Company",
+"s": "Automobiles"
+},
+"ROST": {
+"n": "Ross Stores, Inc.",
+"s": "Retail"
+},
+"DUK": {
+"n": "Duke Energy Corporation",
+"s": "Utilities"
+},
+"NOK": {
+"n": "Nokia Corp.-Spon Adr",
+"s": "Communications"
+},
+"MDB": {
+"n": "Mongodb Inc.",
+"s": "Technology"
+},
+"ICE": {
+"n": "Intercontinental Exchange, Inc.",
+"s": "Financial Services"
+},
+"MOD": {
+"n": "Modexus Solutions, Inc.",
+"s": "Technology"
+},
+"CI": {
+"n": "The Cigna Group",
+"s": "Health Care"
+},
+"CCL": {
+"n": "Carnival Corporation Ltd.",
+"s": "Hotels, Restaurants & Leisure"
+},
+"AXON": {
+"n": "Axon Enterprise, Inc.",
+"s": "Aerospace & Defense"
+},
+"DVN": {
+"n": "Devon Energy Corp.",
+"s": "Energy"
+},
+"DAL": {
+"n": "Delta Air Lines Inc.",
+"s": "Airlines"
+},
+"U": {
+"n": "Unity Software Inc.",
+"s": "Technology"
+},
+"WM": {
+"n": "Waste Management, Inc.",
+"s": "Commercial Services & Supplies"
+},
+"NOC": {
+"n": "Northrop Grumman Corporation",
+"s": "Aerospace & Defense"
+},
+"KKR": {
+"n": "KKR & Co. Inc.",
+"s": "Financial Services"
+},
+"TEAM": {
+"n": "Atlassian Corp.-Cl A",
+"s": "Technology"
+},
+"ALNY": {
+"n": "Alnylam Pharmaceuticals, Inc.",
+"s": "Biotechnology"
+},
+"CAH": {
+"n": "Cardinal Health, Inc.",
+"s": "Health Care"
+},
+"ILMN": {
+"n": "Illumina, Inc.",
+"s": "Life Sciences Tools & Services"
+},
+"ENTG": {
+"n": "Entegris, Inc.",
+"s": "Semiconductors"
+},
+"ADSK": {
+"n": "Autodesk Inc.",
+"s": "Technology"
+},
+"MNST": {
+"n": "Monster Beverage Corporation",
+"s": "Beverages"
+},
+"APLD": {
+"n": "Applied Digital Corp.",
+"s": "Technology"
+},
+"HL": {
+"n": "Hecla Mining Company",
+"s": "Metals & Mining"
+},
+"AZN": {
+"n": "AstraZeneca PLC",
+"s": "Pharmaceuticals"
+},
+"ALL": {
+"n": "Allstate Corp.",
+"s": "Insurance"
+},
+"TSEM": {
+"n": "Tower Semiconductor Ltd.",
+"s": "Semiconductors"
+},
+"KMI": {
+"n": "Kinder Morgan, Inc.",
+"s": "Energy"
+},
+"RVMD": {
+"n": "Revolution Medicines, Inc.",
+"s": "Biotechnology"
+},
+"KR": {
+"n": "The Kroger Co.",
+"s": "Retail"
+},
+"ECL": {
+"n": "Ecolab Inc.",
+"s": "Chemicals"
+},
+"GD": {
+"n": "General Dynamics Corporation",
+"s": "Aerospace & Defense"
+},
+"NTAP": {
+"n": "Netapp Inc.",
+"s": "Technology"
+},
+"RBRK": {
+"n": "Rubrik, Inc.",
+"s": "Technology"
+},
+"WDAY": {
+"n": "Workday, Inc.",
+"s": "Technology"
+},
+"P": {
+"n": "Everpure, Inc.",
+"s": "Technology"
+},
+"WAT": {
+"n": "Waters Corp.",
+"s": "Life Sciences Tools & Services"
+},
+"CHTR": {
+"n": "Charter Communications, Inc.",
+"s": "Media"
+},
+"EW": {
+"n": "Edwards Lifesciences Corporation",
+"s": "Health Care"
+},
+"FDX": {
+"n": "FedEx Corporation",
+"s": "Logistics & Transportation"
+},
+"CIFR": {
+"n": "Cipher Digital Inc.",
+"s": "Crypto"
+},
+"FANG": {
+"n": "Diamondback Energy Inc.",
+"s": "Energy"
+},
+"WCN": {
+"n": "Waste Connections Inc.",
+"s": "Commercial Services & Supplies"
+},
+"ECHO": {
+"n": "EchoStar Corporation",
+"s": "Media"
+},
+"LHX": {
+"n": "L3Harris Technologies Inc.",
+"s": "Aerospace & Defense"
+},
+"SMTC": {
+"n": "Semtech Corp.",
+"s": "Semiconductors"
+},
+"TRGP": {
+"n": "Targa Resources Corp.",
+"s": "Energy"
+},
+"LEN": {
+"n": "Lennar Corp.-A",
+"s": "Consumer products"
+},
+"HUT": {
+"n": "Hut 8 Corp.",
+"s": "Crypto"
+},
+"CBOE": {
+"n": "Cboe Global Markets, Inc.",
+"s": "Financial Services"
+},
+"CPRT": {
+"n": "Copart, Inc.",
+"s": "Commercial Services & Supplies"
+},
+"FISV": {
+"n": "Fiserv Inc.",
+"s": "Financial Services"
+},
+"NUE": {
+"n": "Nucor Corporation",
+"s": "Metals & Mining"
+},
+"CARR": {
+"n": "Carrier Global Corporation",
+"s": "Building"
+},
+"IDXX": {
+"n": "IDEXX Laboratories, Inc.",
+"s": "Health Care"
+},
+"ZTS": {
+"n": "Zoetis Inc.",
+"s": "Pharmaceuticals"
+},
+"NDAQ": {
+"n": "Nasdaq, Inc.",
+"s": "Financial Services"
+},
+"HBAN": {
+"n": "Huntington Bancshares Incorporated",
+"s": "Banking"
+},
+"DT": {
+"n": "Dynatrace Inc.",
+"s": "Technology"
+},
+"RIOT": {
+"n": "Riot Platforms, Inc.",
+"s": "Crypto"
+},
+"MSCI": {
+"n": "MSCI Inc.",
+"s": "Financial Services"
+},
+"A": {
+"n": "Agilent Technologies, Inc.",
+"s": "Life Sciences Tools & Services"
+},
+"RSG": {
+"n": "Republic Services, Inc.",
+"s": "Commercial Services & Supplies"
+},
+"PATH": {
+"n": "UiPath, Inc.",
+"s": "Technology"
+},
+"TPR": {
+"n": "Tapestry Inc.",
+"s": "Textiles, Apparel & Luxury Goods"
+},
+"HSY": {
+"n": "The Hershey Company",
+"s": "Food Products"
+},
+"BURL": {
+"n": "Burlington Stores, Inc.",
+"s": "Retail"
+},
+"GIS": {
+"n": "General Mills Inc.",
+"s": "Food Products"
+},
+"HAL": {
+"n": "Halliburton Company",
+"s": "Energy"
+},
+"DKS": {
+"n": "DICK'S Sporting Goods, Inc.",
+"s": "Retail"
+},
+"NSC": {
+"n": "Norfolk Southern Corp.",
+"s": "Road & Rail"
+},
+"KEY": {
+"n": "Keycorp",
+"s": "Banking"
+},
+"D": {
+"n": "Dominion Energy Inc.",
+"s": "Utilities"
+},
+"S": {
+"n": "SentinelOne, Inc.",
+"s": "Technology"
+},
+"WEC": {
+"n": "WEC Energy Group, Inc.",
+"s": "Utilities"
+},
+"DECK": {
+"n": "Deckers Outdoor Corporation",
+"s": "Textiles, Apparel & Luxury Goods"
+},
+"PAYX": {
+"n": "Paychex Inc.",
+"s": "Professional Services"
+},
+"DLTR": {
+"n": "Dollar Tree, Inc.",
+"s": "Retail"
+},
+"STZ": {
+"n": "Constellation Brands, Inc.",
+"s": "Beverages"
+},
+"FTAI": {
+"n": "FTAI Aviation Ltd.",
+"s": "Aerospace & Defense"
+},
+"BBY": {
+"n": "Best Buy Co., Inc.",
+"s": "Retail"
+},
+"MTZ": {
+"n": "MasTec, Inc.",
+"s": "Construction"
+},
+"CBRE": {
+"n": "CBRE Group, Inc.",
+"s": "Real Estate"
+},
+"ZM": {
+"n": "Zoom Communications, Inc.",
+"s": "Technology"
+},
+"AFRM": {
+"n": "Affirm Holdings, Inc.",
+"s": "Financial Services"
+},
+"WSM": {
+"n": "Williams-Sonoma, Inc.",
+"s": "Retail"
+},
+"NVS": {
+"n": "Novartis AG",
+"s": "Pharmaceuticals"
+},
+"OKE": {
+"n": "ONEOK, Inc.",
+"s": "Energy"
+},
+"CHRW": {
+"n": "C.H. Robinson Worldwide, Inc.",
+"s": "Logistics & Transportation"
+},
+"SITM": {
+"n": "SiTime Corporation",
+"s": "Semiconductors"
+},
+"RMD": {
+"n": "Resmed Inc.",
+"s": "Health Care"
+},
+"EME": {
+"n": "EMCOR Group, Inc.",
+"s": "Construction"
+},
+"LPLA": {
+"n": "LPL Financial Holdings Inc.",
+"s": "Financial Services"
+},
+"GEHC": {
+"n": "GE HealthCare Technologies Inc.",
+"s": "Health Care"
+},
+"WAB": {
+"n": "Wabtec Corp.",
+"s": "Machinery"
+},
+"TYL": {
+"n": "Tyler Technologies, Inc.",
+"s": "Technology"
+},
+"SYF": {
+"n": "Synchrony Financial",
+"s": "Financial Services"
+},
+"HAS": {
+"n": "Hasbro, Inc.",
+"s": "Leisure Products"
+},
+"TOST": {
+"n": "Toast, Inc.",
+"s": "Financial Services"
+},
+"HUBS": {
+"n": "Hubspot Inc.",
+"s": "Technology"
+},
+"EFX": {
+"n": "Equifax Inc.",
+"s": "Professional Services"
+},
+"DKNG": {
+"n": "Draftkings Inc.-Cl A",
+"s": "Hotels, Restaurants & Leisure"
+},
+"CMS": {
+"n": "CMS Energy Corporation",
+"s": "Utilities"
+},
+"GPN": {
+"n": "Global Payments Inc.",
+"s": "Financial Services"
+},
+"TTD": {
+"n": "The Trade Desk, Inc.",
+"s": "Media"
+},
+"NTSK": {
+"n": "Netskope, Inc.",
+"s": "Technology"
+},
+"LUV": {
+"n": "Southwest Airlines Co.",
+"s": "Airlines"
+},
+"CPAY": {
+"n": "Corpay, Inc.",
+"s": "Financial Services"
+},
+"OKLO": {
+"n": "Oklo Inc.",
+"s": "Utilities"
+},
+"DRI": {
+"n": "Darden Restaurants Inc.",
+"s": "Hotels, Restaurants & Leisure"
+},
+"ONDS": {
+"n": "Ondas Inc.",
+"s": "Aerospace & Defense"
+},
+"HDB": {
+"n": "HDFC Bank Limited",
+"s": "Banking"
+},
+"STLD": {
+"n": "Steel Dynamics, Inc.",
+"s": "Metals & Mining"
+},
+"GNRC": {
+"n": "Generac Holdings Inc.",
+"s": "Electrical Equipment"
+},
+"AU": {
+"n": "AngloGold Ashanti plc",
+"s": "Metals & Mining"
+},
+"IBN": {
+"n": "ICICI Bank Limited",
+"s": "Banking"
+},
+"VLTO": {
+"n": "Veralto Corporation",
+"s": "Commercial Services & Supplies"
+},
+"WPM": {
+"n": "Wheaton Precious Metals Corp.",
+"s": "Metals & Mining"
+},
+"BRZE": {
+"n": "Braze Inc.-A",
+"s": "Technology"
+},
+"NXT": {
+"n": "Nextpower Inc.",
+"s": "Electrical Equipment"
+},
+"RIO": {
+"n": "Rio Tinto Group",
+"s": "Metals & Mining"
+},
+"ACGL": {
+"n": "Arch Capital Group Ltd.",
+"s": "Insurance"
+},
+"EIX": {
+"n": "Edison International",
+"s": "Utilities"
+},
+"GME": {
+"n": "GameStop Corp.",
+"s": "Retail"
+},
+"FE": {
+"n": "FirstEnergy Corp.",
+"s": "Utilities"
+},
+"RRC": {
+"n": "Range Resources Corporation",
+"s": "Energy"
+},
+"ENB": {
+"n": "Enbridge Inc.",
+"s": "Energy"
+},
+"GDDY": {
+"n": "GoDaddy Inc.",
+"s": "Technology"
+},
+"IP": {
+"n": "International Paper Company",
+"s": "Packaging"
+},
+"ALB": {
+"n": "Albemarle Corporation",
+"s": "Chemicals"
+},
+"ROL": {
+"n": "Rollins, Inc.",
+"s": "Commercial Services & Supplies"
+},
+"PODD": {
+"n": "Insulet Corp.",
+"s": "Health Care"
+},
+"BR": {
+"n": "Broadridge Financial Solutions, Inc.",
+"s": "Professional Services"
+},
+"PRU": {
+"n": "Prudential Financial, Inc.",
+"s": "Insurance"
+},
+"CORZ": {
+"n": "Core Scientific, Inc.",
+"s": "Crypto"
+},
+"RGTI": {
+"n": "Rigetti Computing, Inc.",
+"s": "Semiconductors"
+},
+"BBIO": {
+"n": "BridgeBio Pharma, Inc.",
+"s": "Biotechnology"
+},
+"PAYC": {
+"n": "Paycom Software, Inc.",
+"s": "Professional Services"
+},
+"TRU": {
+"n": "TransUnion",
+"s": "Professional Services"
+},
+"CHWY": {
+"n": "Chewy, Inc.",
+"s": "Retail"
+},
+"LNT": {
+"n": "Alliant Energy Corp.",
+"s": "Utilities"
+},
+"CHYM": {
+"n": "Chime Financial, Inc.",
+"s": "Financial Services"
+},
+"BAH": {
+"n": "Booz Allen Hamilton Holdings",
+"s": "Professional Services"
+},
+"ATO": {
+"n": "Atmos Energy Corporation",
+"s": "Utilities"
+},
+"FER": {
+"n": "Ferrovial N.V.",
+"s": "Construction"
+},
+"SKYD": {
+"n": "Skydance Corporation",
+"s": "Media"
+},
+"SNY": {
+"n": "Sanofi",
+"s": "Pharmaceuticals"
+},
+"IT": {
+"n": "Gartner, Inc.",
+"s": "Technology"
+},
+"RJF": {
+"n": "Raymond James Financial Inc.",
+"s": "Financial Services"
+},
+"HNGE": {
+"n": "Hinge Health, Inc.",
+"s": "Health Care"
+},
+"CELH": {
+"n": "Celsius Holdings, Inc.",
+"s": "Beverages"
+},
+"COO": {
+"n": "The Cooper Companies, Inc.",
+"s": "Health Care"
+},
+"ESTC": {
+"n": "Elastic N.V.",
+"s": "Technology"
+},
+"WTW": {
+"n": "Willis Towers Watson Public Limited Company",
+"s": "Insurance"
+},
+"AVAV": {
+"n": "Aerovironment Inc.",
+"s": "Aerospace & Defense"
+},
+"LTH": {
+"n": "Life Time Group Holdings, Inc.",
+"s": "Hotels, Restaurants & Leisure"
+},
+"BIDU": {
+"n": "Baidu, Inc.",
+"s": "Media"
+},
+"PAAS": {
+"n": "Pan American Silver Corp.",
+"s": "Metals & Mining"
+},
+"GTLB": {
+"n": "GitLab Inc.",
+"s": "Technology"
+},
+"BN": {
+"n": "Brookfield Corp.",
+"s": "Financial Services"
+},
+"FRO": {
+"n": "Frontline plc",
+"s": "Marine"
+},
+"DUOL": {
+"n": "Duolingo, Inc.",
+"s": "Diversified Consumer Services"
+},
+"VTRS": {
+"n": "Viatris Inc.",
+"s": "Pharmaceuticals"
+},
+"PBF": {
+"n": "Pbf Energy Inc.-Class A",
+"s": "Energy"
+},
+"ASST": {
+"n": "Strive Inc.-A",
+"s": "Crypto"
+},
+"BILL": {
+"n": "BILL Holdings, Inc.",
+"s": "Technology"
+},
+"IOT": {
+"n": "Samsara Inc.",
+"s": "Technology"
+},
+"VSAT": {
+"n": "Viasat, Inc.",
+"s": "Communications"
+},
+"RACE": {
+"n": "Ferrari N.V.",
+"s": "Automobiles"
+},
+"ALLE": {
+"n": "Allegion plc",
+"s": "Building"
+},
+"KGC": {
+"n": "Kinross Gold Corporation",
+"s": "Metals & Mining"
+},
+"TRI": {
+"n": "Thomson Reuters Corporation",
+"s": "Professional Services"
+},
+"PCVX": {
+"n": "Vaxcyte Inc.",
+"s": "Biotechnology"
+},
+"SJM": {
+"n": "The J. M. Smucker Company",
+"s": "Food Products"
+},
+"EPAM": {
+"n": "EPAM Systems, Inc.",
+"s": "Technology"
+},
+"CROX": {
+"n": "Crocs Inc.",
+"s": "Textiles, Apparel & Luxury Goods"
+},
+"USAR": {
+"n": "Usa Rare Earth Inc.",
+"s": "Metals & Mining"
+},
+"TOL": {
+"n": "Toll Brothers, Inc.",
+"s": "Consumer products"
+},
+"WING": {
+"n": "Wingstop Inc.",
+"s": "Hotels, Restaurants & Leisure"
+},
+"UNM": {
+"n": "Unum Group",
+"s": "Insurance"
+},
+"WYNN": {
+"n": "Wynn Resorts Ltd.",
+"s": "Hotels, Restaurants & Leisure"
+},
+"M": {
+"n": "Macy's, Inc.",
+"s": "Retail"
+},
+"AMKR": {
+"n": "Amkor Technology, Inc.",
+"s": "Semiconductors"
+},
+"MHK": {
+"n": "Mohawk Industries Inc.",
+"s": "Building"
+},
+"ENPH": {
+"n": "Enphase Energy, Inc.",
+"s": "Semiconductors"
+},
+"RBA": {
+"n": "Rb Global Inc.",
+"s": "Retail"
+},
+"IVZ": {
+"n": "Invesco Ltd.",
+"s": "Financial Services"
+},
+"LDOS": {
+"n": "Leidos Holdings Inc.",
+"s": "Technology"
+},
+"NYT": {
+"n": "The New York Times Company",
+"s": "Media"
+},
+"ONC": {
+"n": "BeOne Medicines AG",
+"s": "Biotechnology"
+},
+"TPL": {
+"n": "Texas Pacific Land Corporation",
+"s": "Energy"
+},
+"RBC": {
+"n": "RBC Bearings Incorporated",
+"s": "Machinery"
+},
+"CG": {
+"n": "The Carlyle Group Inc.",
+"s": "Financial Services"
+},
+"TRP": {
+"n": "Tc Energy Corp.",
+"s": "Energy"
+},
+"TTE": {
+"n": "TotalEnergies SE",
+"s": "Energy"
+},
+"COMP": {
+"n": "Compass Inc. - Class A",
+"s": "Real Estate"
+},
+"AEIS": {
+"n": "Advanced Energy Industries, Inc.",
+"s": "Electrical Equipment"
+},
+"PNFP": {
+"n": "Pinnacle Financial Partners, Inc.",
+"s": "Banking"
+},
+"GPC": {
+"n": "Genuine Parts Co.",
+"s": "Retail"
+},
+"EVR": {
+"n": "Evercore Inc.",
+"s": "Financial Services"
+},
+"MUSA": {
+"n": "Murphy USA Inc.",
+"s": "Retail"
+},
+"CLSK": {
+"n": "Cleanspark Inc.",
+"s": "Crypto"
+},
+"DY": {
+"n": "Dycom Industries, Inc.",
+"s": "Construction"
+},
+"J": {
+"n": "Jacobs Solutions Inc.",
+"s": "Professional Services"
+},
+"PL": {
+"n": "Planet Labs PBC",
+"s": "Professional Services"
+},
+"NTR": {
+"n": "Nutrien Ltd.",
+"s": "Chemicals"
+},
+"CYTK": {
+"n": "Cytokinetics, Incorporated",
+"s": "Biotechnology"
+},
+"BRKR": {
+"n": "Bruker Corp.",
+"s": "Life Sciences Tools & Services"
+},
+"HRL": {
+"n": "Hormel Foods Corporation",
+"s": "Food Products"
+},
+"ALK": {
+"n": "Alaska Air Group Inc.",
+"s": "Airlines"
+},
+"GLXY": {
+"n": "Galaxy Digital Inc.-A",
+"s": "Crypto"
+},
+"GMED": {
+"n": "Globus Medical, Inc.",
+"s": "Health Care"
+},
+"FLS": {
+"n": "Flowserve Corporation",
+"s": "Machinery"
+},
+"ESI": {
+"n": "Element Solutions Inc",
+"s": "Chemicals"
+},
+"NVTS": {
+"n": "Navitas Semiconductor Corp.",
+"s": "Semiconductors"
+},
+"WHR": {
+"n": "Whirlpool Corporation",
+"s": "Household Durables"
+},
+"TCOM": {
+"n": "Trip.com Group Limited",
+"s": "Hotels, Restaurants & Leisure"
+},
+"IOVA": {
+"n": "Iovance Biotherapeutics, Inc.",
+"s": "Biotechnology"
+},
+"GRAL": {
+"n": "GRAIL, Inc.",
+"s": "Health Care"
+},
+"CGON": {
+"n": "Cg Oncology Inc.",
+"s": "Biotechnology"
+},
+"TFX": {
+"n": "Teleflex Incorporated",
+"s": "Health Care"
+},
+"ABVX": {
+"n": "Abivax Sa-Adr",
+"s": "Biotechnology"
+},
+"BSY": {
+"n": "Bentley Systems Inc.-Class B",
+"s": "Technology"
+},
+"KVYO": {
+"n": "Klaviyo Inc.-A",
+"s": "Technology"
+},
+"KRMN": {
+"n": "Karman Holdings Inc.",
+"s": "Aerospace & Defense"
+},
+"FSLY": {
+"n": "Fastly Inc. - Class A",
+"s": "Technology"
+},
+"CINF": {
+"n": "Cincinnati Financial Corp.",
+"s": "Insurance"
+},
+"ACM": {
+"n": "Aecom",
+"s": "Construction"
+},
+"EGP": {
+"n": "EastGroup Properties, Inc.",
+"s": "Real Estate"
+},
+"UMBF": {
+"n": "UMB Financial Corporation",
+"s": "Banking"
+},
+"OGE": {
+"n": "OGE Energy Corp.",
+"s": "Utilities"
+},
+"MTN": {
+"n": "Vail Resorts, Inc.",
+"s": "Hotels, Restaurants & Leisure"
+},
+"DEO": {
+"n": "Diageo plc",
+"s": "Beverages"
+},
+"VVV": {
+"n": "Valvoline Inc.",
+"s": "Chemicals"
+},
+"BNTX": {
+"n": "BioNTech SE",
+"s": "Biotechnology"
+},
+"AGX": {
+"n": "Argan Inc.",
+"s": "Construction"
+},
+"EGO": {
+"n": "Eldorado Gold Corporation",
+"s": "Metals & Mining"
+},
+"BCE": {
+"n": "BCE Inc.",
+"s": "Telecommunication"
+},
+"ERAS": {
+"n": "Erasca Inc.",
+"s": "Biotechnology"
+},
+"MAT": {
+"n": "Mattel, Inc.",
+"s": "Leisure Products"
+},
+"DK": {
+"n": "Delek US Holdings, Inc.",
+"s": "Energy"
+},
+"SIG": {
+"n": "Signet Jewelers Ltd.",
+"s": "Retail"
+},
+"LUNR": {
+"n": "Intuitive Machines Inc.",
+"s": "Aerospace & Defense"
+},
+"RDW": {
+"n": "Redwire Corporation",
+"s": "Aerospace & Defense"
+},
+"IESC": {
+"n": "Ies Holdings Inc.",
+"s": "Construction"
+},
+"LFST": {
+"n": "Lifestance Health Group Inc.",
+"s": "Health Care"
+},
+"AYI": {
+"n": "Acuity Inc.",
+"s": "Electrical Equipment"
+},
+"DAVE": {
+"n": "Dave Inc.",
+"s": "Financial Services"
+},
+"KNTK": {
+"n": "Kinetik Holdings Inc.",
+"s": "Energy"
+},
+"NAVN": {
+"n": "Navan, Inc.",
+"s": "Hotels, Restaurants & Leisure"
+},
+"KNSL": {
+"n": "Kinsale Capital Group Inc.",
+"s": "Insurance"
+},
+"VNOM": {
+"n": "Viper Energy Inc.-Cl A",
+"s": "Energy"
+},
+"AMBA": {
+"n": "Ambarella, Inc.",
+"s": "Semiconductors"
+}
+}
