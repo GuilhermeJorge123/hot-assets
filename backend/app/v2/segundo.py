@@ -186,6 +186,16 @@ def avisa(st: dict, marca: str | None, titulo: str, texto: str, prio: int, rota:
     return None if x is None else "ja" if x.get("ja") else "foi" if x.get("foi") else "nao"
 
 
+def entregas(st: dict, de: float) -> list[str] | None:
+    """O que os telemóveis deixaram no vigia desde então, ainda cifrado. None se ele não respondeu."""
+    try:
+        r = httpx.get(st["url"] + "/entregas", headers=_cab(st), timeout=8)
+        return [str(x["m"]) for x in r.json()["v"] if x["t"] >= de * 1000] if r.status_code == 200 else None
+    except (httpx.HTTPError, ValueError, KeyError, TypeError) as e:
+        log.info("segundo entregas: %s", type(e).__name__)
+        return None
+
+
 async def manda(st: dict, rota: str, x: dict) -> bool:
     try:
         async with httpx.AsyncClient(timeout=20, headers=_cab(st)) as c:

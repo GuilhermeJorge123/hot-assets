@@ -78,6 +78,8 @@ export class Vigia extends DurableObject {
   async fetch(r) {
     const u = new URL(r.url);
     if (u.pathname === "/ao-vivo") return this.pagina(r);
+    if (u.pathname === "/entrega") return this.entrega(r);
+    if (u.pathname === "/entregas") return resposta({ v: await this.caixa() });
     if (u.pathname === "/acorda") { await this.acorda(); return resposta({ ok: true }); }
     if (u.pathname === "/estado") return resposta({ em: Date.now(), precos: Object.fromEntries(Object.entries(this.p).map(([s, x]) => [s, x.t])), niveis: this.niveis().length, telemoveis: this.telemoveis().length, mortos: this.mortos, volta: this.volta, pedido: this.pedido, bolsa: this.aberta(), fonte: this.fonte ?? null, recusas: this.recusas, github: this.erroGh ?? null, marcas: Object.keys(this.marcas) });
     const b = await r.json();
@@ -326,6 +328,19 @@ export class Vigia extends DurableObject {
 
   // ---------------------------------------------------------------- os preços ao vivo na página
   publicos() { return [...Object.keys(this.mercado.cripto ?? {}), ...(this.mercado.acoes ?? [])]; } // nunca o que é só do dono
+  // ---------------------------------------------------------------- ligar um telemóvel
+  /** O telemóvel deixa aqui o endereço dele, já cifrado para o Mac, que o vem buscar e confere o código. O vigia não o consegue ler. */
+  async entrega(r) {
+    let casa = null;
+    try { casa = new URL(this.dono.pagina).origin; } catch { /* ainda sem página */ }
+    if (!casa || r.headers.get("origin") !== casa) return resposta({ erro: "não" }, 403);
+    const cab = { "access-control-allow-origin": casa, "content-type": "application/json" }, m = await r.text();
+    if (!/^[A-Za-z0-9_-]{100,3000}$/.test(m)) return new Response('{"erro":"não"}', { status: 400, headers: cab });
+    await this.ctx.storage.put("caixa", [...(await this.caixa()), { m, t: Date.now() }].slice(-20));
+    return new Response('{"ok":true}', { headers: cab });
+  }
+  async caixa() { return ((await this.ctx.storage.get("caixa")) ?? []).filter((x) => Date.now() - x.t < 15 * 60_000); }
+
   async pagina(r) {
     if (r.headers.get("upgrade") !== "websocket") return resposta({ erro: "não existe" }, 404);
     let casa = null;
@@ -368,7 +383,8 @@ export default {
   async fetch(r, env) {
     const u = new URL(r.url);
     if (u.pathname === "/ao-vivo" && r.method === "GET") return casa(env).fetch(r);
-    if (!["/dono", "/mercado", "/avisa", "/estado"].includes(u.pathname) || !(await certa(r, env))) return resposta({ erro: "não existe" }, 404);
+    if (u.pathname === "/entrega" && r.method === "POST") return Number(r.headers.get("content-length") ?? 9999) > 3000 ? resposta({ erro: "grande de mais" }, 413) : casa(env).fetch(r);
+    if (!["/dono", "/mercado", "/avisa", "/estado", "/entregas"].includes(u.pathname) || !(await certa(r, env))) return resposta({ erro: "não existe" }, 404);
     if (Number(r.headers.get("content-length") ?? 0) > 400_000) return resposta({ erro: "grande de mais" }, 413);
     return casa(env).fetch(r);
   },

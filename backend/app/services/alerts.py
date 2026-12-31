@@ -2,7 +2,7 @@
 perda, má notícia numa compra tua, perguntas que ficaram à espreita e a data em que uma moeda faz 365 dias.
 
 - O telemóvel instala a página da app (GitHub Pages) no ecrã principal e pede os avisos.
-- Para se dar a conhecer ao Mac, deixa uma mensagem cifrada numa caixa de correio pública de passagem (ntfy.sh), com o código que o Mac
+- Para se dar a conhecer ao Mac, deixa uma mensagem cifrada no vigia da Cloudflare do dono (sem ele, numa caixa pública, o ntfy.sh), com o código que o Mac
   está a mostrar. Sem o código certo, não entra. A caixa só serve para isso: nenhum aviso passa por lá.
 - Os avisos vão cifrados até ao telemóvel e não levam montantes: só o ativo, o preço e o que fazer.
 """
@@ -108,6 +108,12 @@ def espreita(s: Session, uid: int) -> dict | None:
     c = codigo(p)
     if not c:
         return None
+    from ..v2 import segundo
+
+    sg = get_state(s, segundo.CHAVE)
+    ms = segundo.entregas(sg, c["de"] - 60) if segundo.ligado(sg) else None
+    if ms is not None:  # com o vigia ao segundo, o telemóvel entrega-o lá; o ntfy.sh, que há redes que barram, só serve a quem não o tem
+        return recebe(s, uid, ms) if ms else None
     try:
         with httpx.Client(timeout=8) as h:
             r = h.get(f"{CAIXA}/{p['caixa']}/json", params={"poll": 1, "since": c["de"] - 5})
