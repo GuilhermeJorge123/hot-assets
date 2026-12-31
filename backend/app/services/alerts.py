@@ -168,6 +168,12 @@ def _alvo_hoje(top: dict) -> str:
     return f"Compra perto de {tec.num(top['preco'])} dólares e vende tudo a {tec.num(pl['alvo'])} ({tec.pc(pl['alvo_pct'])}). Se correr mal, sai a {tec.num(pl['limite'])} ({tec.pc(pl['limite_pct'])})."
 
 
+def _perto(x: dict) -> str:
+    from ..v2 import tec
+
+    return f"Compra perto de {_num(x['preco'])} dólares e vende tudo a {_num(x['plano']['alvo'])} ({tec.pc(x['plano']['alvo_pct'])})."
+
+
 def check(s: Session, so: str | None = None) -> dict:
     """Corre a cada poucos minutos: envia os alertas novos de cada utilizador com alertas ligados."""
     from zoneinfo import ZoneInfo
@@ -282,6 +288,12 @@ def check(s: Session, so: str | None = None) -> dict:
                     continue
                 if not novo or manda(f"Compra n.º 1 em {label}: {top['nome']}", f"{risco}Nota {top['nota']}. {_alvo_hoje(top)} Abre a app para veres porquê.", 4, "bell", f"compra:{lx.date()}:{novo}", f"/analisar/{novo}"):
                     st.setdefault("top2", {})[typ] = novo
+            cs = [x for x in lista if x["tipo"] == "crypto" and x["decisao"] == "comprar" and certo(x)]
+            if cs and 9 <= lx.hour < 23 and not any(k.startswith(f"compra:{lx.date()}:") and k.split(":")[2] in D2.CRIPTO for k in done):
+                # todos os dias há uma cripto para comprar, mesmo que seja a mesma de ontem; e, para quem já a tem, a seguinte
+                x, y = cs[0], cs[1] if len(cs) > 1 else None
+                manda(f"Cripto de hoje: {x['nome']}", ("Compra arriscada: o mercado está contra. " if x.get("contra") else "") + f"{_perto(x)}" + (f" Já tens {x['nome']}? A seguinte é {y['nome']}: {_perto(y)[0].lower()}{_perto(y)[1:]}" if y else f" Se já tens {x['nome']}, não compres mais: espera pela venda."),
+                      4, "sunrise", f"cripto:{lx.date()}", f"/analisar/{x['sym']}")
             # sem nenhuma ação em compra, a meio do dia: que ordem deixar antes de a bolsa americana abrir
             od = next((x for x in lista if x.get("ordem") and certo(x)), None)
             ab = market.session_open_utc(lx.date()).replace(tzinfo=timezone.utc) if market.is_trading_day(lx.date()) else None
@@ -300,7 +312,7 @@ def check(s: Session, so: str | None = None) -> dict:
         # esquece alertas de operações que já não existem e os dos dias que passaram
         ids = {str(o["id"]) for o in (get_state(s, f"ops:{u.id}") or {}).get("items") or []} | {str(p["id"]) for p in (get_state(s, f"nostop:{u.id}") or {}).get("positions") or []}
         velho = (lx.date() - timedelta(days=3)).isoformat()
-        st["sent"] = {k: v for k, v in done.items() if (k.split(":")[1] >= velho if k.startswith(("compra:", "ordem:", "btc:", "escola:", "hot:")) else k.split(":")[0] in ids or not k.split(":")[0].isdigit())}
+        st["sent"] = {k: v for k, v in done.items() if (k.split(":")[1] >= velho if k.startswith(("compra:", "ordem:", "btc:", "escola:", "cripto:", "hot:")) else k.split(":")[0] in ids or not k.split(":")[0].isdigit())}
         set_state(s, key(u.id), st)
         if pu.get("mortos"):
             set_state(s, f"push:{u.id}", pu)

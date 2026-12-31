@@ -24,11 +24,11 @@ COMECO = "2026-12-28"  # primeira segunda-feira em que a escolha se corrige sozi
 ALVO, PRAZO, CUSTO = 0.03, 30, 0.002
 JANELA, BLOCO, FOLGA, T_MIN = 730, 30, 0.002, 1.5
 REGRAS = {
-    "media20": {"nome": "A que sobe com mais força agora", "porque": "está {dist20} acima do preço médio dos últimos 20 dias, a maior distância de todas", "curta": "a moeda que está a subir com mais força"},
+    "media20": {"nome": "A que sobe com mais força agora", "porque": "está {dist20} acima do preço médio dos últimos 20 dias, {mais}", "curta": "a moeda que está a subir com mais força"},
     "forca": {"nome": "A que subiu melhor num mês", "porque": "bate {forca}% das outras nos últimos 30 dias, já a descontar a agitação", "curta": "a moeda que subiu melhor no último mês"},
     "mista": {"nome": "Forte no mês e nos últimos dias", "porque": "junta um bom mês (bate {forca}% das outras) e uma subida viva nos últimos dias", "curta": "a moeda mais forte no mês e nos últimos dias"},
-    "semana": {"nome": "A que mais subiu na semana", "porque": "foi a que mais subiu nos últimos sete dias ({semana})", "curta": "a moeda que mais subiu na última semana"},
-    "calma": {"nome": "A mais calma", "porque": "num dia normal só mexe {atr}, menos do que qualquer outra", "curta": "a moeda que menos abana"},
+    "semana": {"nome": "A que mais subiu na semana", "porque": "fez {semana} nos últimos sete dias, {mais}", "curta": "a moeda que mais subiu na última semana"},
+    "calma": {"nome": "A mais calma", "porque": "num dia normal só mexe {atr}, {menos}", "curta": "a moeda que menos abana"},
     "bitcoin": {"nome": "Sempre a Bitcoin", "porque": "é a maior de todas e costuma cair menos quando o mercado desce", "curta": "a Bitcoin"},
 }
 _mem: dict = {}
@@ -99,11 +99,12 @@ def ordem(syms: list[str]) -> list[str]:
     return sorted(syms, key=lambda s: -p.get(s, -1))
 
 
-def porque(sym: str) -> str:
+def porque(sym: str, lugar: int = 0) -> str:
     q, v = agora().get(sym) or {}, None
     v = T.percentis({s: x["forca"] for s, x in agora().items()})
     pc = lambda x, s=False: T.pc(x or 0, 1, s)  # noqa: E731
-    return REGRAS[regra()]["porque"].format(dist20=pc(q.get("d20")), forca=min(99, round(v.get(sym, 0))), semana=pc(q.get("r7"), True), atr=pc(q.get("atr")))
+    return REGRAS[regra()]["porque"].format(dist20=pc(q.get("d20")), forca=min(99, round(v.get(sym, 0))), semana=pc(q.get("r7"), True), atr=pc(q.get("atr")),
+                                             mais="mais do que qualquer outra" if not lugar else "das que estão mais à frente", menos="menos do que qualquer outra" if not lugar else "das que menos abanam")
 
 
 # ------------------------------------------------------------------ pôr as regras à prova

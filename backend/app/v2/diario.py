@@ -300,6 +300,8 @@ async def passo(lista: list[dict], aberta: bool) -> dict:
         x = next((y for y in lista if (y["tipo"] == "crypto") == (cl == "crypto") and y["tipo"] != "etf" or y["decisao"] == "comprar" and y["tipo"] == "etf" and cl == "stock"), None)
         if not x or not x["atr_certo"] or D.velho(x["sym"]) or any(c["nome"] == "Preços atualizados" and not c["ok"] for c in x["condicoes"]):
             continue
+        if x.get("contra") and _tem(m, x["sym"], hoje) and not any(a["dia"] == hoje and a["classe"] == cl and a["decisao"] == "comprar" for a in m["apostas"]):
+            x = next((y for y in lista if y.get("contra") and not _tem(m, y["sym"], hoje)), x)  # já se tem a primeira: no dia seguinte entra a segunda, e depois a terceira
         if x["decisao"] == "comprar":
             if not _tem(m, x["sym"], hoje):
                 _entra(m, _aposta(cl, x["sym"], hoje, "vivo", "comprar", x["nota"], x["preco"], x["atr"], T.media(D.serie(x["sym"]), 50) or x["preco"], pct=x["plano"]["alvo_pct"] if x.get("contra") else None))
@@ -332,6 +334,16 @@ async def passo(lista: list[dict], aberta: bool) -> dict:
 CAMPOS = ("id", "dia", "classe", "sym", "nome", "origem", "decisao", "nota", "entrada", "em", "alvo", "limite", "ate", "porque", "aberta", "saida", "saiu", "motivo")
 
 
+def seguinte(sym: str) -> str:
+    """Depois de vender uma cripto, qual é a próxima: o dinheiro não fica à espera."""
+    from . import ciclo
+
+    if sym not in D.CRIPTO:
+        return ""
+    x = next((y for y in ciclo.ESTADO.get("lista") or [] if y["tipo"] == "crypto" and y["decisao"] == "comprar" and y["sym"] != sym), None)
+    return f" Para a seguir, a melhor é {x['nome']}, com venda a {T.pc(x['plano']['alvo_pct'])}." if x else ""
+
+
 def niveis() -> list[dict]:
     """O preço de venda de cada Hot Asset que a app comprou a fingir: quem a seguiu tem de saber a hora de sair, no momento em que ela chega."""
     out = []
@@ -339,7 +351,7 @@ def niveis() -> list[dict]:
         if a["decisao"] != "comprar" or not a["aberta"]:
             continue
         cr, pct = a["classe"] == "crypto", T.pc(a["alvo"] / a["entrada"] - 1)
-        out.append({"m": f"hot:{a['id']}:pos", "sym": a["sym"], "d": 1, "p": a["alvo"], "t": f"Hora de vender {a['nome']}: chegou aos {pct}", "x": f"Aconselhei a compra a {T.num(a['entrada'])} dólares, no dia {a['dia'][8:10]}/{a['dia'][5:7]}, e está a {{p}}. Se a compraste, vende tudo agora."})
+        out.append({"m": f"hot:{a['id']}:pos", "sym": a["sym"], "d": 1, "p": a["alvo"], "t": f"Hora de vender {a['nome']}: chegou aos {pct}", "x": f"Aconselhei a compra a {T.num(a['entrada'])} dólares, no dia {a['dia'][8:10]}/{a['dia'][5:7]}, e está a {{p}}. Se a compraste, vende tudo agora.{seguinte(a['sym'])}"})
         if not cr:
             out.append({"m": f"hot:{a['id']}:neg", "sym": a["sym"], "d": -1, "p": a["limite"], "t": f"Sai de {a['nome']}: bateu no limite", "x": f"Aconselhei a compra a {T.num(a['entrada'])} dólares e está a {{p}}, no limite de perda. Se a compraste, vende tudo agora."})
     return out
@@ -354,7 +366,7 @@ def saidas(dias: int = 1) -> list[dict]:
             continue
         bom = a["motivo"] == "alvo"
         t = f"Hora de vender {a['nome']}: chegou aos {T.pc(a['alvo'] / a['entrada'] - 1)}" if bom else f"Sai de {a['nome']}: {'bateu no limite' if a['motivo'] == 'limite' else 'acabou o prazo'}"
-        out.append({"m": f"hot:{a['id']}:{'pos' if bom else 'neg'}", "sym": a["sym"], "t": t, "x": f"Aconselhei a compra a {T.num(a['entrada'])} dólares, no dia {a['dia'][8:10]}/{a['dia'][5:7]}, e o preço de venda é {T.num(a['saida'])}. Se a compraste, vende tudo agora."})
+        out.append({"m": f"hot:{a['id']}:{'pos' if bom else 'neg'}", "sym": a["sym"], "t": t, "x": f"Aconselhei a compra a {T.num(a['entrada'])} dólares, no dia {a['dia'][8:10]}/{a['dia'][5:7]}, e o preço de venda é {T.num(a['saida'])}. Se a compraste, vende tudo agora.{seguinte(a['sym'])}"})
     return out
 
 

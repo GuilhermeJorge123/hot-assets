@@ -81,7 +81,7 @@ def contar(a: dict, noticias: str, mundo: str, tms: list[dict], outros: list[dic
     if buy and a["panico"]:
         por("ideia", "A ideia", f"Há medo na bolsa e quase tudo caiu ao mesmo tempo, incluindo empresas que continuam bem. {n} é uma delas: caiu com as outras, mas não perdeu a subida de fundo. É nestes dias de susto que se compra bom por menos.", True)
     elif a.get("contra"):
-        por("ideia", "A ideia", f"{n} é a melhor cripto do momento: {a['escolha']['porque']}" + (" (é essa a regra que melhor resultou nos últimos dois anos)" if a["escolha"]["id"] != "media20" else "") + (". A Bitcoin está sem força" if not any(z["nome"].startswith("Bitcoin") and z["ok"] for z in a["condicoes"]) else "") + f". O mercado não ajuda, por isso é uma compra arriscada, para um lucro pequeno: {T.pc(a['plano']['alvo_pct'])} e sai-se.", True)
+        por("ideia", "A ideia", f"{n} é a {a['escolha']['titulo']}: {a['escolha']['porque']}" + (" (é essa a regra que melhor resultou nos últimos dois anos)" if a["escolha"]["id"] != "media20" else "") + (". A Bitcoin está sem força" if not any(z["nome"].startswith("Bitcoin") and z["ok"] for z in a["condicoes"]) else "") + f". O mercado não ajuda, por isso é uma compra arriscada, para um lucro pequeno: {T.pc(a['plano']['alvo_pct'])} e sai-se.", True)
     elif buy and cr:
         por("ideia", "A ideia", (f"A Bitcoin está em subida e isso puxa pelo resto do mercado. Entre as moedas que podes comprar, {n} é das que está a responder com mais força." if sym != "BTC" else "A Bitcoin está em subida em quase todos os prazos, e é ela que puxa pelo resto do mercado.") + " Compro força com o vento a favor.", True)
     elif buy and etf:
