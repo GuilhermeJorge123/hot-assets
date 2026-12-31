@@ -126,8 +126,7 @@ def escolher(dia: str, classe: str, todas: bool = False, sem: set | None = None)
     if not out:
         return None
     ok, b, s = max(out)
-    lo, hi = (70, 92) if ok else (40, 69)
-    return {"sym": s, "decisao": "comprar" if ok else "esperar", "nota": round(lo + (hi - lo) * b / 100), "preco": c[s][-1], "m50": T.media(c[s], 50)}
+    return {"sym": s, "decisao": "comprar" if ok else "esperar", "nota": B.nota_compra(b) if ok else round(40 + 29 * b / 100), "preco": c[s][-1], "m50": T.media(c[s], 50)}
 
 
 def _bruto(f: float, dist: float, mom: float) -> float:
@@ -136,12 +135,12 @@ def _bruto(f: float, dist: float, mom: float) -> float:
 
 
 # ------------------------------------------------------------------ apostas
-def _aposta(classe: str, sym: str, dia: str, origem: str, decisao: str, nota: int, preco: float, atr: float, m50: float, porque: str | None = None, pct: float | None = None) -> dict:
+def _aposta(classe: str, sym: str, dia: str, origem: str, decisao: str, nota: int, preco: float, atr: float, m50: float, porque: str | None = None, pct: float | None = None, acerto: int | None = None) -> dict:
     p = B.plano(D.tipo(sym))
     lim = min(m50, preco * 0.995) if classe == "crypto" else preco * (1 - p["limite"] * atr)
     a = {"id": "", "dia": dia, "classe": classe, "sym": sym, "nome": B.nome(sym), "origem": origem, "decisao": decisao, "nota": nota, "entrada": preco,
             "em": D.agora() if origem == "vivo" else None, "alvo": preco * (1 + (pct or B.lucro_alvo(p, atr))), "limite": lim, "ate": D.sessoes(dia, p["dias"] if decisao == "comprar" else 14, classe == "crypto"),
-            "porque": porque, "aberta": True, "saida": None, "saiu": None, "motivo": None}
+            "porque": porque, "acerto": acerto, "aberta": True, "saida": None, "saiu": None, "motivo": None}
     return {**a, "id": _id(a)}
 
 
@@ -304,7 +303,7 @@ async def passo(lista: list[dict], aberta: bool) -> dict:
             x = next((y for y in lista if y.get("contra") and not _tem(m, y["sym"], hoje)), x)  # já se tem a primeira: no dia seguinte entra a segunda, e depois a terceira
         if x["decisao"] == "comprar":
             if not _tem(m, x["sym"], hoje):
-                _entra(m, _aposta(cl, x["sym"], hoje, "vivo", "comprar", x["nota"], x["preco"], x["atr"], T.media(D.serie(x["sym"]), 50) or x["preco"], pct=x["plano"]["alvo_pct"] if x.get("contra") or x.get("forte") else None))
+                _entra(m, _aposta(cl, x["sym"], hoje, "vivo", "comprar", x["nota"], x["preco"], x["atr"], T.media(D.serie(x["sym"]), 50) or x["preco"], pct=x["plano"]["alvo_pct"] if x.get("contra") or x.get("forte") else None, acerto=(x.get("prova") or {}).get("ganhou")))
                 novas += 1
             continue
         if cedo or hoje in {a["dia"] for a in m["apostas"] if a["classe"] == cl}:
@@ -331,7 +330,7 @@ async def passo(lista: list[dict], aberta: bool) -> dict:
 
 
 # ------------------------------------------------------------------ o Mac e o vigia têm o mesmo diário
-CAMPOS = ("id", "dia", "classe", "sym", "nome", "origem", "decisao", "nota", "entrada", "em", "alvo", "limite", "ate", "porque", "aberta", "saida", "saiu", "motivo")
+CAMPOS = ("id", "dia", "classe", "sym", "nome", "origem", "decisao", "nota", "entrada", "em", "alvo", "limite", "ate", "porque", "acerto", "aberta", "saida", "saiu", "motivo")
 
 
 def seguinte(sym: str) -> str:
@@ -395,6 +394,7 @@ def juntar(v) -> int:
                 if not 0 < b[k] < 1e9:
                     raise ValueError(k)
             b["nota"], b["aberta"] = int(b["nota"]), bool(b["aberta"])
+            b["acerto"] = max(1, min(99, int(b["acerto"]))) if b.get("acerto") else None
             if not b["aberta"]:
                 b["saida"] = float(b["saida"])
                 date.fromisoformat(b["saiu"])
@@ -512,7 +512,7 @@ def _ficha(a: dict) -> dict:
     if a["classe"] == "crypto":
         f = caminho.investimento(a["sym"], VALOR, a["entrada"], a["alvo"], None, a["dia"], None)
         return caminho.so_lucro(f)
-    return caminho.investimento(a["sym"], VALOR, a["entrada"], a["alvo"], a["limite"], a["dia"], a["ate"])
+    return caminho.investimento(a["sym"], VALOR, a["entrada"], a["alvo"], a["limite"], a["dia"], a["ate"], acerto=a.get("acerto"))
 
 
 def resumo() -> dict:

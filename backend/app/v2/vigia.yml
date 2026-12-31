@@ -25,7 +25,7 @@ jobs:
           python-version: "3.12"
           cache: pip
           cache-dependency-path: backend/requirements.txt
-      - run: pip install -q -r backend/requirements.txt
+      - run: pip install -q -r backend/requirements.txt cryptography
       - name: Memória da volta anterior
         uses: actions/cache/restore@v5
         with:
@@ -37,6 +37,7 @@ jobs:
         env:
           HA_DONO: ${{ secrets.HA_DONO }}
           HA_DIARIO: ${{ secrets.HA_DIARIO }}
+          HA_PAGINA: ${{ secrets.HA_PAGINA }}
           FINNHUB_API_KEY: ${{ secrets.FINNHUB_API_KEY }}
           DATABASE_URL: sqlite:///${{ github.workspace }}/memoria/ha.db
           V2_DIR: ${{ github.workspace }}/memoria/v2

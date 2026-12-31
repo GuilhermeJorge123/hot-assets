@@ -20,7 +20,7 @@ from sqlalchemy.orm import Session
 
 from ..services import alerts
 from ..services.prices import get_state, set_state
-from . import caixa, cerebro, conselho, diario, push, segundo, vigias
+from . import caixa, cerebro, cofre, conselho, diario, push, segundo, vigias
 
 log = logging.getLogger(__name__)
 API = "https://api.github.com"
@@ -140,6 +140,23 @@ def do_diario() -> str:
     return json.dumps(diario.bruto(), ensure_ascii=False, sort_keys=True, default=str)
 
 
+def _chave_pagina(db: Session) -> str:
+    """A chave que fecha a página inteira. Vazia enquanto o dono não escolher a palavra-passe do telemóvel."""
+    k = cofre.da_db(db)
+    return push.b64(k) if k else ""
+
+
+async def _da_pagina(c: httpx.AsyncClient, pagina: str, nome: str, k: bytes | None, maximo: int):
+    """Um ficheiro da página, fechado ou aberto. None se não está lá ou se não se consegue ler."""
+    t = {"t": int(datetime.now(timezone.utc).timestamp())}
+    if k:
+        r = await c.get(f"{pagina}dados/{nome}.ha", params=t)
+        if r.status_code == 200 and len(r.content) < maximo:
+            return await asyncio.to_thread(cofre.abre, k, r.content)
+    r = await c.get(f"{pagina}dados/{nome}.json", params=t)
+    return r.json() if r.status_code == 200 and len(r.content) < maximo else None
+
+
 def _finnhub() -> str:
     from ..config import get_settings
 
@@ -187,12 +204,13 @@ async def ligar(db: Session, uid: str, token: str) -> dict:
         pagina = f"https://{eu.lower()}.github.io/{REPO}/"
         dono = do_dono(db, uid, pagina)
         db.commit()  # o que se escreveu fica já gravado: enquanto se fala com o GitHub, a base de dados não pode ficar presa
-        await _segredos(c, r, {"HA_DONO": dono, "HA_DIARIO": (diar := do_diario()), "FINNHUB_API_KEY": _finnhub()})
+        await _segredos(c, r, {"HA_DONO": dono, "HA_DIARIO": (diar := do_diario()), "FINNHUB_API_KEY": _finnhub(), "HA_PAGINA": (pg := _chave_pagina(db))})
+        db.commit()
         await _p(c, "POST", f"/repos/{r}/pages", certo=(201, 204, 409), json={"build_type": "workflow"})
         await _enviar(c, r, fs, ramo)  # só depois dos segredos e da página: enviar já arranca a primeira volta
         await _p(c, "PUT", f"/repos/{r}/actions/workflows/{FLUXO}/enable", certo=(204, 404, 409, 422))
         await _p(c, "POST", f"/repos/{r}/actions/workflows/{FLUXO}/dispatches", certo=(204, 404, 422), json={"ref": ramo})
-    st = {"on": True, "repo": r, "ramo": ramo, "pagina": pagina, "marca": marca(fs), "dono": hashlib.sha1(dono.encode()).hexdigest(), "diario": hashlib.sha1(diar.encode()).hexdigest(), "uid": uid, "desde": datetime.now(timezone.utc).isoformat(timespec="seconds"), "enviado": datetime.now(timezone.utc).isoformat(timespec="seconds"), "erro": None}
+    st = {"on": True, "repo": r, "ramo": ramo, "pagina": pagina, "marca": marca(fs), "dono": hashlib.sha1(dono.encode()).hexdigest(), "diario": hashlib.sha1(diar.encode()).hexdigest(), "fecho": hashlib.sha1(pg.encode()).hexdigest(), "uid": uid, "desde": datetime.now(timezone.utc).isoformat(timespec="seconds"), "enviado": datetime.now(timezone.utc).isoformat(timespec="seconds"), "erro": None}
     set_state(db, CHAVE, st)
     db.commit()
     return st
@@ -203,7 +221,7 @@ async def desligar(db: Session) -> dict:
     if st.get("repo") and _token():
         async with httpx.AsyncClient(timeout=30, headers=_cab(_token())) as c:
             await _p(c, "PUT", f"/repos/{st['repo']}/actions/workflows/{FLUXO}/disable", certo=(204, 404, 422))
-            await _segredos(c, st["repo"], {"HA_DONO": "", "HA_DIARIO": "", "FINNHUB_API_KEY": ""})
+            await _segredos(c, st["repo"], {"HA_DONO": "", "HA_DIARIO": "", "FINNHUB_API_KEY": "", "HA_PAGINA": ""})
     st["on"] = False
     set_state(db, CHAVE, st)
     db.commit()
@@ -224,12 +242,12 @@ async def passo(db: Session) -> dict:
                 st["vivo"] = datetime.fromisoformat(v["em"]).isoformat()
                 alerts.esquece(db, st["uid"], [str(x) for x in (v.get("mortos") or [])][:20])
                 db.commit()
-                r = await c.get(st["pagina"] + "dados/diario_bruto.json", params={"t": int(agora.timestamp())})
-                if r.status_code == 200 and len(r.content) < 500_000:
-                    diario.juntar(r.json())
-                r = await c.get(st["pagina"] + "dados/conselho_bruto.json", params={"t": int(agora.timestamp())})
-                if r.status_code == 200 and len(r.content) < 3_000_000:
-                    conselho.adota(r.json())  # quem está sempre ligado é quem vê mais casos
+                k = cofre.da_db(db)
+                db.commit()
+                if (x := await _da_pagina(c, st["pagina"], "diario_bruto", k, 500_000)) is not None:
+                    diario.juntar(x)
+                if (x := await _da_pagina(c, st["pagina"], "conselho_bruto", k, 3_000_000)) is not None:
+                    conselho.adota(x)  # quem está sempre ligado é quem vê mais casos
         except (httpx.HTTPError, ValueError, KeyError, TypeError):
             pass
     tk = _token()
@@ -246,10 +264,18 @@ async def passo(db: Session) -> dict:
                 if (h := hashlib.sha1(d.encode()).hexdigest()) != st.get("diario"):
                     await _segredos(c, st["repo"], {"HA_DIARIO": d})
                     st["diario"] = h
+                pg = _chave_pagina(db)
+                db.commit()
+                fechou = (h := hashlib.sha1(pg.encode()).hexdigest()) != st.get("fecho") and not (not pg and not st.get("fecho"))
+                if fechou:
+                    await _segredos(c, st["repo"], {"HA_PAGINA": pg})
+                    st["fecho"] = h
                 fs = ficheiros()
                 if marca(fs) != st.get("marca"):
                     await _enviar(c, st["repo"], fs, st.get("ramo") or "main")
                     st.update(marca=marca(fs), enviado=agora.isoformat(timespec="seconds"))
+                elif fechou:  # a palavra-passe mudou: a página tem de ser escrita outra vez, com a chave nova
+                    await _p(c, "POST", f"/repos/{st['repo']}/actions/workflows/{FLUXO}/dispatches", certo=(204, 404, 422), json={"ref": st.get("ramo") or "main"})
                 v = st.get("vivo")
                 if not v or (agora - datetime.fromisoformat(v)).total_seconds() > 3 * 3600:  # parado: o GitHub desliga horários ao fim de dois meses sem mexer
                     await _p(c, "PUT", f"/repos/{st['repo']}/actions/workflows/{FLUXO}/enable", certo=(204, 404, 409, 422))

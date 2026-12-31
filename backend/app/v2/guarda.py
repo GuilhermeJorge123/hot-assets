@@ -39,6 +39,8 @@ def _diz(o: dict, sg: dict) -> tuple[str, str, str]:
         falta = T.pc(o["target"] / px - 1, sinal=False)
         if o["ret"] >= 0:
             return "Mantém", "neutral", f"Já está com lucro. Faltam {falta} para o preço de venda."
+        if o["ret"] > -1:  # os custos põem no vermelho uma compra acabada de fazer: não é motivo para alarme
+            return "Mantém", "neutral", f"Está perto do preço a que compraste. Faltam {falta} para o preço de venda."
         q = " A moeda perdeu a tendência de subida, por isso pode demorar meses e cair mais. Não compres mais desta." if sg.get("perdeu50") else ""
         return "Deixa estar", "watch", f"A tua regra é só vender com lucro, por isso esperas. Faltam {falta} para o preço de venda.{q}"
     if px <= o["stop"] and D.salto(o.get("symbol", "")):
@@ -78,7 +80,7 @@ def ver(db: Session, user) -> dict:
         ac, tom, tx = _diz(o, sg)
         itens.append({"id": o["id"], "origem": "plano", "sym": o["symbol"], "compra_em": o["buy_symbol"], "nome": B.nome(o["symbol"]), "tipo": o["type"], "moeda": o["currency"],
                       "entrada": o["entry"], "preco": o["price"], "posto": o["amount"], "ganho": o["pl"], "ganho_pct": o["ret"], "alvo": o["target"], "limite": None if o.get("so_lucro") else o["stop"], "ate": None if o.get("so_lucro") else o["until"], "so_lucro": bool(o.get("so_lucro")),
-                      "acao": ac, "tom": tom, "texto": tx, "nota": (sg.get("a") or {}).get("nota"), "desde": o.get("opened_at"), "quantidade": o["amount"] * C.cambio((o.get("opened_at") or date.today().isoformat())[:10]) / o["entry"] if o["currency"] == "USD" else o["amount"] / o["entry"]})
+                      "acao": ac, "tom": tom, "texto": tx, "nota": (sg.get("a") or {}).get("nota"), "acerto": sg["a"]["prova"]["ganhou"] if (sg.get("a") or {}).get("decisao") == "comprar" else None, "desde": o.get("opened_at"), "quantidade": o["amount"] * C.cambio((o.get("opened_at") or date.today().isoformat())[:10]) / o["entry"] if o["currency"] == "USD" else o["amount"] / o["entry"]})
     acc = _acc(db, user.id)
     for p in acc["positions"]:
         px = D.preco(p["symbol"]) or _price(db, p["symbol"]) or p["entry"]
@@ -131,7 +133,7 @@ def ver(db: Session, user) -> dict:
                       "acao": ac, "tom": tom, "texto": tx, "nota": a["nota"] if a else None, "desde": p["first_buy"]})
     for i in itens:  # a ficha do investimento: quanto vale, quando se vende e o que costuma acontecer a partir daqui
         if i["alvo"] and i["preco"] and i["entrada"] and i["sym"] in D.FECHOS and i["origem"] == "plano" and i["moeda"] == "USD":
-            i["ficha"] = caminho.investimento(i["sym"], i["posto"], i["entrada"], i["alvo"], i["limite"], (i["desde"] or date.today().isoformat())[:10], i["ate"], i["preco"])
+            i["ficha"] = caminho.investimento(i["sym"], i["posto"], i["entrada"], i["alvo"], i["limite"], (i["desde"] or date.today().isoformat())[:10], i["ate"], i["preco"], acerto=i.pop("acerto", None))
             if i["so_lucro"]:  # sem limite nem prazo, a tabela do passado não se aplica: não se mostra uma probabilidade que não foi medida
                 i["ficha"] = caminho.so_lucro(i["ficha"])
             elif i["tom"] in ("neg", "pos"):  # o conselho manda: a ficha nunca diz "a correr bem" ao lado de "vende agora"

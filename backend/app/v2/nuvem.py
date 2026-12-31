@@ -1,7 +1,8 @@
 """O vigia: a mesma app, a correr no GitHub de 15 em 15 minutos, mesmo com o Mac desligado.
 
 Cada volta: lê preços e notícias, decide com as mesmas regras, envia os avisos para o telemóvel e escreve a página (ficheiros JSON).
-A página é pública, por isso é escrita com um utilizador vazio: as compras do dono só servem para os avisos e nunca chegam a um ficheiro
+Os ficheiros são públicos, por isso escrevem-se com um utilizador vazio e, com a palavra-passe do telemóvel escolhida, saem todos fechados.
+As compras do dono só servem para os avisos e para as contas da carteira, que seguem cifradas para o vigia dele: nunca chegam a um ficheiro
 nem ao registo da execução, que também é público.
 
     python -m app.v2.nuvem site/dados
@@ -9,6 +10,7 @@ nem ao registo da execução, que também é público.
 from __future__ import annotations
 
 import asyncio
+import base64
 import json
 import logging
 import os
@@ -22,6 +24,7 @@ log = logging.getLogger("vigia")
 PAGINA, AVISOS = "pagina@vigia.local", "avisos@vigia.local"
 ROTAS = ["/api/v2/estado", "/api/v2/agora", "/api/v2/mapa", "/api/v2/diario", "/api/v2/lista?tipo=stock", "/api/v2/lista?tipo=crypto", "/api/v2/lista?tipo=etf", "/api/v2/noticias", "/api/v2/mercado", "/api/v2/provas", "/api/v2/erros", "/api/v2/escola", "/api/v2/conselho", "/api/v2/preferencias", "/api/brands"]
 VALOR = 1000
+MINHAS = ["/api/v2/carteira", "/api/ops", "/api/v2/duelo", "/api/v2/erros", "/api/v2/resumo"]  # o que só o dono vê, no telemóvel dele
 
 
 def nome_de(rota: str) -> str:
@@ -47,6 +50,7 @@ def _utilizador(email: str):
 
 
 _VIG: dict = {}  # o vigia ao segundo do dono, se o tiver: para onde se manda a lista de preços a vigiar
+_CHAVE: list[bytes] = []  # a chave que fecha a página, quando o dono já escolheu a palavra-passe
 _PUB: dict = {}  # o que a página precisa para um telemóvel se dar a conhecer: chaves públicas e quem já está ligado
 
 
@@ -64,6 +68,7 @@ def _dono(uid: str) -> bool:
         diario.juntar(json.loads(os.environ.get("HA_DIARIO") or "[]"))
     except ValueError:
         return False
+    _CHAVE[:] = [push.de64(x)] if (x := os.environ.get("HA_PAGINA") or "") else []
     if d.get("modo") != B.modo():
         B.muda_modo(d.get("modo") or "")
     _VIG.clear()
@@ -107,6 +112,60 @@ def _limpar(uid: str) -> None:
         c.execute(text("PRAGMA wal_checkpoint(TRUNCATE)"))
         c.execute(text("VACUUM"))
         c.execute(text("PRAGMA wal_checkpoint(TRUNCATE)"))
+
+
+async def _livro(uid: str) -> bool:
+    """As compras do dono, tal como estão no cofre (o telemóvel pode ter mudado alguma com o Mac desligado)."""
+    from ..db import session_scope
+    from ..services.prices import set_state
+    from . import cofre
+
+    if not _CHAVE or not _VIG:
+        return False
+    g = await cofre.guardado(_VIG)
+    lv = (g or {}).get("livro")
+    if not lv:
+        return False
+    try:
+        ops = [o for o in (cofre.limpa(z) for z in cofre.abre(_CHAVE[0], base64.b64decode(lv["c"]))["ops"]) if o]
+    except (ValueError, KeyError, TypeError, OSError):
+        log.warning("a carteira do cofre não abriu com esta chave")
+        return False
+    with session_scope() as s:
+        set_state(s, f"ops:{uid}", {"items": ops})
+    return True
+
+
+async def _carteira(uid: str) -> None:
+    """As contas da carteira do dono, cifradas, para o vigia guardar. Nunca passam pela página pública."""
+    import httpx
+
+    from ..db import session_scope
+    from ..main import app
+    from ..models import User
+    from ..security import current_user
+    from . import cofre, segundo
+
+    with session_scope() as s:
+        u = s.get(User, uid)
+        _ = u.settings and u.settings.prefs
+        s.expunge(u)
+    app.dependency_overrides[current_user] = lambda: u
+    x = {}
+    try:
+        async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://vigia", headers={"X-HA-Client": "1"}, timeout=60) as c:
+            for r in MINHAS:
+                try:
+                    q = await c.get(r)
+                    if q.status_code == 200:
+                        x[r] = q.json()
+                except Exception as e:  # noqa: BLE001
+                    log.warning("carteira %s: %s", r.split("/")[-1], type(e).__name__)
+    finally:
+        app.dependency_overrides.pop(current_user, None)
+    em = datetime.now(timezone.utc).isoformat(timespec="seconds")
+    foi = await segundo.manda(_VIG, "/carteira", {"em": em, "c": base64.b64encode(cofre.fecha(_CHAVE[0], {"em": em, "x": x})).decode()})
+    log.info("carteira: %s", "entregue" if foi else "não entregue")
 
 
 async def _do_dono(uid: str) -> None:
@@ -156,6 +215,16 @@ async def pensar() -> None:
         await asyncio.wait_for(valor.passo(K._interessam(60), 25), 90)
     except Exception as e:  # noqa: BLE001
         log.info("valor: %s", type(e).__name__)
+
+
+def _escreve(saida: Path, nome: str, x) -> None:
+    """Com palavra-passe escolhida, cada ficheiro sai fechado: quem abrir a página sem entrar não lê nada."""
+    from . import cofre
+
+    if _CHAVE:
+        (saida / nome.replace(".json", ".ha")).write_bytes(cofre.fecha(_CHAVE[0], x))
+    else:
+        (saida / nome).write_text(json.dumps(x, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
 
 
 async def escrever(uid: str, saida: Path) -> int:
@@ -211,15 +280,15 @@ async def escrever(uid: str, saida: Path) -> int:
                 if "/plano?" in r and "partes=1" in r and "sym=" not in r and "pct=" not in r:  # as outras percentagens de venda
                     for l_ in [*d.get("compras", []), *d.get("perto", [])][:1]:
                         rotas += [f"{r}&pct={o['alvo']}" for o in l_["opcoes"]]
-                (saida / nome_de(r)).write_text(json.dumps(d, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+                _escreve(saida, nome_de(r), d)
                 n += 1
     finally:
         API._sem_esperar = espera
         app.dependency_overrides.pop(current_user, None)
-    (saida / "conselho_bruto.json").write_text(json.dumps(conselho.ler(), ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
-    (saida / "diario_bruto.json").write_text(json.dumps(diario.bruto(), ensure_ascii=False), encoding="utf-8")
-    if _PUB.get("chave"):
-        (saida / "avisos.json").write_text(json.dumps({k: _PUB[k] for k in ("chave", "cifra", "caixa", "ligados", "ao_vivo") if k in _PUB}), encoding="utf-8")
+    _escreve(saida, "conselho_bruto.json", conselho.ler())
+    _escreve(saida, "diario_bruto.json", diario.bruto())
+    if _PUB.get("chave") or _CHAVE:
+        (saida / "avisos.json").write_text(json.dumps({"fechada": bool(_CHAVE), **{k: _PUB[k] for k in ("chave", "cifra", "caixa", "ligados", "ao_vivo") if k in _PUB}}), encoding="utf-8")
     (saida / "vivo.json").write_text(json.dumps({"mortos": _PUB.get("mortos") or [], "em": datetime.now(timezone.utc).isoformat(timespec="seconds"), "versao": app.version, "ficheiros": n}), encoding="utf-8")
     return n
 
@@ -237,12 +306,12 @@ async def volta(saida: Path) -> int:
     pag, avi = _utilizador(PAGINA), _utilizador(AVISOS)
     ha = _dono(avi)
     try:
-        return await _trabalho(saida, pag, avi, ha, t)
+        return await _trabalho(saida, pag, avi, ha, t, await _livro(avi))
     finally:
         _limpar(avi)
 
 
-async def _trabalho(saida: Path, pag: str, avi: str, ha: bool, t: float) -> int:
+async def _trabalho(saida: Path, pag: str, avi: str, ha: bool, t: float, minhas: bool = False) -> int:
     from ..db import session_scope
     from ..services import alerts
     from . import ciclo as K
@@ -261,13 +330,16 @@ async def _trabalho(saida: Path, pag: str, avi: str, ha: bool, t: float) -> int:
     if _VIG:  # antes de entrar o que é do dono: esta lista também serve a página, que é pública
         m = await asyncio.to_thread(segundo.do_mercado, "github")
         log.info("vigia ao segundo: %s", "lista entregue" if m and await segundo.manda(_VIG, "/mercado", m) else "não respondeu")
-    if ha:
+    if ha or minhas:
         await _do_dono(avi)
+    if ha:
         with session_scope() as s:
             r = alerts.check(s, so=avi)
             _PUB["mortos"] = alerts.chaves(s, avi).get("mortos") or []
         log.info("avisos enviados: %s", r["sent"])
     n = await escrever(pag, saida)
+    if minhas:
+        await _carteira(avi)
     D.guardar()
     log.info("volta feita em %.0f s: %s ativos, %s ficheiros", time.time() - t, len(K.ESTADO["lista"]), n)
     return 0 if n > 50 else 1

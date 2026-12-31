@@ -48,14 +48,14 @@ def chance(classe: str, pos: float, usado: float, modo: str | None = None) -> di
 
 def so_lucro(f: dict) -> dict:
     """Sem limite nem prazo, a tabela do passado não se aplica: não se mostra uma probabilidade que não foi medida para este ponto."""
-    return {**f, "chance": None, "so_lucro": True, "estado": "vender" if f["preco"] >= f["alvo"] else "espera" if f["ganho"] < 0 else "bem"}
+    return {**f, "chance": None, "so_lucro": True, "estado": "vender" if f["preco"] >= f["alvo"] else "novo" if f["ha_dias"] <= 1 and abs(f["pos"]) < 0.25 else "espera" if f["ganho"] < 0 else "bem"}
 
 
 def _dias(de: str, ate: str) -> int:
     return max(0, (date.fromisoformat(ate) - date.fromisoformat(de)).days)
 
 
-def investimento(sym: str, euros: float, entrada: float, alvo: float, limite: float | None, dia: str, ate: str | None, preco: float | None = None) -> dict:
+def investimento(sym: str, euros: float, entrada: float, alvo: float, limite: float | None, dia: str, ate: str | None, preco: float | None = None, acerto: int | None = None) -> dict:
     """Tudo o que é preciso para perceber um investimento de uma só vez, já com os custos de comprar e vender."""
     cr = D.tipo(sym) == "crypto"
     cl, hoje = "crypto" if cr else "stock", date.today().isoformat()
@@ -75,6 +75,8 @@ def investimento(sym: str, euros: float, entrada: float, alvo: float, limite: fl
     if prev and ate and prev > ate:
         prev = ate
     est = "vender" if px >= alvo else "sair" if sai and px <= sai else "novo" if _dias(dia, hoje) <= 1 and abs(pos) < 0.1 else "bem" if c["em100"] >= base + 9 else "mal" if c["em100"] <= base - 14 else "normal"
+    if est == "novo" and acerto:  # acabada de comprar: o número é o mesmo que a app mostrou ao aconselhá-la
+        c, base = {**c, "em100": acerto}, acerto
     r = [x for x in D.FECHOS.get(sym) or [] if x[0] >= dia]
     antes = [x for x in D.FECHOS.get(sym) or [] if x[0] < dia][-25:]
     return {"posto": round(euros, 2), "vale": round(vale(px), 2), "ganho": round(vale(px) - euros, 2), "ganho_pct": round((vale(px) / euros - 1) * 100, 2), "entrada": entrada, "preco": px, "alvo": alvo, "limite": sai,

@@ -5,6 +5,7 @@
  *
  * - Cripto: preços da Binance (reservas: Kraken e Coinbase), de 2 em 2 segundos, 24 horas por dia.
  * - Ações: negócios da Finnhub em direto, só com a bolsa americana aberta (reserva: cotações da Finnhub, uma a uma).
+ * - Guarda também o cofre do dono: a entrada da página (só a marca da palavra-passe) e a carteira, cifrada. Não a consegue abrir.
  * - Um só objeto, sempre o mesmo. Trabalha em turnos de 50 segundos: cada turno marca o seguinte, e um relógio de 5 em 5 minutos
  *   volta a pô-lo a andar se algum falhar.
  */
@@ -14,7 +15,9 @@ const TURNO = 50_000, PASSO = 2_250, MAX_PAGINAS = 30, DIA = 86_400_000;
 const BINANCE = ["https://data-api.binance.vision", "https://api.binance.com"];
 const KRAKEN = "https://api.kraken.com", COINBASE = "https://api.exchange.coinbase.com";
 const espera = (ms) => new Promise((r) => setTimeout(r, ms));
-const resposta = (x, s = 200) => new Response(JSON.stringify(x), { status: s, headers: { "content-type": "application/json" } });
+const resposta = (x, s = 200, h = {}) => new Response(JSON.stringify(x), { status: s, headers: { "content-type": "application/json", "cache-control": "no-store", ...h } });
+const DO_DONO = ["/sal", "/entrar", "/sair", "/eu", "/livro", "/telemovel"]; // o que a página do telemóvel pode pedir
+const COMPRA = /^\d+:(pos|neg)$/, PUSH = /^https:\/\/([a-z0-9-]+\.)*(push\.apple\.com|fcm\.googleapis\.com|push\.services\.mozilla\.com|notify\.windows\.com)\//;
 
 // ------------------------------------------------------------------ números e datas à portuguesa
 function num(x) {
@@ -22,6 +25,7 @@ function num(x) {
   const [i, f] = a.toFixed(d).split(".");
   return (x < 0 ? "−" : "") + i.replace(/\B(?=(\d{3})+$)/g, "\u202f") + "," + f;
 }
+const horaLisboa = (t) => Number(new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Lisbon", hour: "2-digit", hourCycle: "h23" }).format(t));
 const diaLisboa = (t) => new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Lisbon" }).format(t);
 
 // ------------------------------------------------------------------ avisos (Web Push: RFC 8291 e 8292)
@@ -65,13 +69,18 @@ export class Vigia extends DurableObject {
     this.vistos = {}; // nível -> quando começou a estar cumprido
     this.pausa = {}; // fonte -> até quando não se tenta
     ctx.blockConcurrencyWhile(async () => {
-      const g = await ctx.storage.get(["dono", "mercado", "marcas", "volta", "pedido", "mortos"]);
+      const g = await ctx.storage.get(["dono", "mercado", "marcas", "volta", "pedido", "mortos", "cofre", "sessoes", "livro", "novos", "erradas"]);
       this.dono = g.get("dono") ?? {};
       this.mercado = g.get("mercado") ?? {};
       this.marcas = g.get("marcas") ?? {};
       this.volta = g.get("volta") ?? 0; // última vez que a análise do GitHub deu sinal
       this.pedido = g.get("pedido") ?? 0; // última vez que a acordámos
       this.mortos = g.get("mortos") ?? [];
+      this.cofre = g.get("cofre") ?? null; // { sal, voltas, prova, k }
+      this.sessoes = g.get("sessoes") ?? {}; // marca da sessão -> { n: nome, em }
+      this.livro = g.get("livro") ?? null; // { v, c, em }: as compras, cifradas
+      this.novos = g.get("novos") ?? []; // telemóveis que ligaram os avisos e o Mac ainda não conhece
+      this.erradas = g.get("erradas") ?? []; // tentativas erradas da última hora
     });
   }
 
@@ -79,6 +88,8 @@ export class Vigia extends DurableObject {
     const u = new URL(r.url);
     if (u.pathname === "/ao-vivo") return this.pagina(r);
     if (u.pathname === "/entrega") return this.entrega(r);
+    if (DO_DONO.includes(u.pathname) && !r.headers.get("x-ha-chave")) return this.doDono(r, u.pathname);
+    if (u.pathname === "/guardado") return resposta({ tem: !!this.cofre, livro: this.livro, novos: this.novos, sessoes: Object.values(this.sessoes) });
     if (u.pathname === "/entregas") return resposta({ v: await this.caixa() });
     if (u.pathname === "/acorda") { await this.acorda(); return resposta({ ok: true }); }
     if (u.pathname === "/estado") return resposta({ em: Date.now(), precos: Object.fromEntries(Object.entries(this.p).map(([s, x]) => [s, x.t])), niveis: this.niveis().length, telemoveis: this.telemoveis().length, mortos: this.mortos, volta: this.volta, pedido: this.pedido, bolsa: this.aberta(), fonte: this.fonte ?? null, recusas: this.recusas, github: this.erroGh ?? null, marcas: Object.keys(this.marcas) });
@@ -87,13 +98,28 @@ export class Vigia extends DurableObject {
       for (const m of b.feitas ?? []) this.marcas[m] ??= Date.now();
       await this.ctx.storage.put("marcas", this.marcas);
       delete b.feitas;
+      const t = new Set((b.push?.subs ?? []).map((q) => q.endpoint)); // o que o telemóvel mudou e o Mac ainda não viu não se perde
+      this.novos = this.novos.filter((q) => !t.has(q.endpoint));
+      if (b.push && this.novos.length) b.push.subs = [...(b.push.subs ?? []), ...this.novos];
+      if (this.livro && (b.livro ?? 0) < this.livro.v) b.niveis = [...(b.niveis ?? []).filter((n) => !COMPRA.test(n.m)), ...(this.dono.niveis ?? []).filter((n) => COMPRA.test(n.m))];
+      await this.mudou(b.niveis);
       this.dono = b;
       const vivos = new Set((b.push?.subs ?? []).map((q) => q.endpoint));
       this.mortos = this.mortos.filter((m) => vivos.has(m));
-      await this.ctx.storage.put({ dono: b, mortos: this.mortos });
+      await this.ctx.storage.put({ dono: b, mortos: this.mortos, novos: this.novos });
     } else if (u.pathname === "/mercado") {
       if ((b.em ?? 0) >= (this.mercado.em ?? 0)) { this.mercado = b; this.topo = {}; await this.ctx.storage.put("mercado", b); }
       if (b.origem === "github") { this.volta = Date.now(); await this.ctx.storage.put("volta", this.volta); }
+    } else if (u.pathname === "/cofre") { // o Mac escolheu (ou tirou) a palavra-passe: quem estava dentro sai
+      this.cofre = b.sal ? { sal: b.sal, voltas: b.voltas, prova: b.prova, k: b.k } : null;
+      this.sessoes = {}; this.erradas = []; this.livro = null;
+      await this.ctx.storage.delete(["livro", "carteira"]);
+      await this.ctx.storage.put({ cofre: this.cofre, sessoes: {}, erradas: [] });
+      return resposta({ ok: true });
+    } else if (u.pathname === "/livro") return this.gravaLivro(b, {});
+    else if (u.pathname === "/carteira") { // as contas da carteira, feitas pela análise e cifradas para o dono
+      await this.ctx.storage.put("carteira", { c: String(b.c), em: b.em });
+      return resposta({ ok: true });
     } else if (u.pathname === "/avisa") {
       if (b.m && this.marcas[this.nome(b.m)]) return resposta({ foi: true, ja: true });
       const foi = await this.avisa(b);
@@ -118,7 +144,7 @@ export class Vigia extends DurableObject {
     let pedidos = 0; // o limite grátis é de 50 pedidos para fora por turno
     try {
       this.arruma();
-      await this.analise().then((x) => { pedidos += x; });
+      await this.analise((this.contas ?? 0) > this.volta).then((x) => { pedidos += x; });
       while (Date.now() < fim) {
         const t = Date.now();
         if (pedidos < 32) pedidos += await this.cripto();
@@ -247,10 +273,12 @@ export class Vigia extends DurableObject {
 
   ve() {
     if (this.dono.on === false) return;
-    const t = Date.now(), aberta = this.aberta(t);
+    const t = Date.now(), aberta = this.aberta(t), noite = horaLisboa(t) < 8, minhas = new Set((this.dono.niveis ?? []).filter((n) => COMPRA.test(n.m)).map((n) => n.s));
     for (const n of this.niveis()) { // as compras vêm da melhor nota para a pior
       const x = this.p[n.s], k = `${n.m}|${n.d}|${n.p}`;
       const vale = x && t - x.t < 90_000 && (this.eCripto(n.s) || aberta) && (!n.ate || t < n.ate) && !((n.compra || n.hot) && this.dono.hot === false)
+        && !(n.hot && minhas.has(n.s)) // quem registou a compra já recebe o aviso dela, com o seu próprio preço de venda
+        && !(n.compra && noite) // uma compra nova pode esperar pela manhã; vender, não
         && !(n.ref && Math.abs(x.p / n.ref - 1) > 0.35) // um salto destes é uma divisão de ações ou um erro da fonte
         && (n.d > 0 ? x.p >= n.p : x.p <= n.p) && !(n.piso && x.p < n.piso);
       if (!vale) { delete this.vistos[k]; continue; }
@@ -292,10 +320,10 @@ export class Vigia extends DurableObject {
 
   telemoveis() { return (this.dono.push?.subs ?? []).filter((q) => !this.mortos.includes(q.endpoint)); }
 
-  async avisa(a) {
+  async avisa(a, so = null) {
     const c = this.dono.push;
     if (!c?.priv) return false;
-    const r = await Promise.all(this.telemoveis().map(async (q) => {
+    const r = await Promise.all((so ? [so] : this.telemoveis()).map(async (q) => {
       try {
         const x = await fetch(q.endpoint, {
           method: "POST", signal: AbortSignal.timeout(12_000), body: await cifra(q, JSON.stringify({ t: a.t, x: a.x, u: a.u ? `#${a.u}` : null })),
@@ -328,6 +356,83 @@ export class Vigia extends DurableObject {
 
   // ---------------------------------------------------------------- os preços ao vivo na página
   publicos() { return [...Object.keys(this.mercado.cripto ?? {}), ...(this.mercado.acoes ?? [])]; } // nunca o que é só do dono
+  // ---------------------------------------------------------------- o dono, no telemóvel
+  /** Só a página dele, e só depois de entrar. A palavra-passe nunca chega aqui: chega metade do que se tira dela. */
+  async doDono(r, rota) {
+    let casa = null;
+    try { casa = new URL(this.dono.pagina).origin; } catch { /* ainda sem página */ }
+    if (!casa || r.headers.get("origin") !== casa) return resposta({ erro: "não" }, 403);
+    const cab = { "access-control-allow-origin": casa, vary: "origin", "access-control-allow-methods": "GET, POST, PUT", "access-control-allow-headers": "authorization, content-type", "access-control-max-age": "86400" };
+    if (r.method === "OPTIONS") return new Response(null, { status: 204, headers: cab });
+    if (!this.cofre) return resposta({ erro: "sem entrada" }, 404, cab);
+    if (rota === "/sal") return resposta({ sal: this.cofre.sal, voltas: this.cofre.voltas }, 200, cab);
+    let b = {};
+    if (r.method !== "GET") try { b = await r.json(); } catch { return resposta({ erro: "não" }, 400, cab); }
+    if (rota === "/entrar") return this.entra(b, r.headers.get("cf-connecting-ip") ?? "", cab);
+    const h = await marcaDe((r.headers.get("authorization") ?? "").replace(/^Bearer /, "")), s = Object.hasOwn(this.sessoes, h) ? this.sessoes[h] : null;
+    if (!s) return resposta({ erro: "entra outra vez" }, 401, cab);
+    if (rota === "/sair") { delete this.sessoes[h]; await this.ctx.storage.put("sessoes", this.sessoes); return resposta({ ok: true }, 200, cab); }
+    if (rota === "/eu") return resposta({ livro: this.livro, carteira: (await this.ctx.storage.get("carteira")) ?? null }, 200, cab);
+    if (rota === "/livro") return r.method === "PUT" ? this.gravaLivro(b, cab, true) : resposta({ erro: "não" }, 405, cab);
+    return this.telemovel(b, cab); // "/telemovel"
+  }
+
+  async entra(b, ip, cab) {
+    const t = Date.now(), quem = await marcaDe("ip:" + ip);
+    this.erradas = this.erradas.filter((f) => t - f.t < 3_600_000);
+    const minhas = this.erradas.filter((f) => f.q === quem && t - f.t < 900_000);
+    if (minhas.length >= 8 || this.erradas.length >= 40) return resposta({ erro: "muitas tentativas", espera: Math.ceil((minhas.length >= 8 ? 900_000 - (t - minhas[0].t) : 3_600_000 - (t - this.erradas[0].t)) / 60_000) }, 429, cab);
+    if (!igual(await marcaDe(de64s(b.a)), this.cofre.prova)) {
+      this.erradas.push({ q: quem, t }); await this.ctx.storage.put("erradas", this.erradas);
+      return resposta({ erro: "errada", restam: Math.max(0, 7 - minhas.length) }, 401, cab);
+    }
+    const ficha = b64(crypto.getRandomValues(new Uint8Array(32))), v = Object.entries({ ...this.sessoes, [await marcaDe(ficha)]: { n: String(b.n ?? "Telemóvel").slice(0, 30), em: t } });
+    this.sessoes = Object.fromEntries(v.sort((x, y) => y[1].em - x[1].em).slice(0, 12));
+    this.erradas = this.erradas.filter((f) => f.q !== quem);
+    await this.ctx.storage.put({ sessoes: this.sessoes, erradas: this.erradas });
+    return resposta({ ficha, k: this.cofre.k }, 200, cab);
+  }
+
+  /** Quem grava diz que versão está a gravar. Se já houver uma igual ou mais nova, recebe-a e junta primeiro. */
+  async gravaLivro(b, cab, telemovel = false) {
+    if (!Number.isInteger(b.v) || typeof b.c !== "string" || !/^[A-Za-z0-9+/=]{20,300000}$/.test(b.c)) return resposta({ erro: "não" }, 400, cab);
+    if (b.v !== (this.livro?.v ?? 0) + 1) return resposta({ erro: "outra versão", livro: this.livro }, 409, cab);
+    this.livro = { v: b.v, c: b.c, em: Date.now() };
+    await this.ctx.storage.put("livro", this.livro);
+    if (telemovel) { // os preços de venda das compras passam a ser vigiados já, sem esperar pelo Mac
+      const n = (Array.isArray(b.niveis) ? b.niveis : []).filter((x) => x && COMPRA.test(x.m) && x.p > 0 && (x.d === 1 || x.d === -1) && /^[A-Z0-9.-]{1,15}$/.test(x.s)).slice(0, 200)
+        .map((x) => ({ m: x.m, s: x.s, d: x.d, p: Number(x.p), ref: Number(x.ref) || null, t: String(x.t).slice(0, 120), x: String(x.x).slice(0, 300), u: `/analisar/${x.s}`, prio: 5 }));
+      await this.mudou(n);
+      const mc = this.mercado.cripto ?? {}, sy = [...new Set(n.map((x) => x.s))];
+      this.dono = { ...this.dono, niveis: [...(this.dono.niveis ?? []).filter((x) => !COMPRA.test(x.m)), ...n], cripto: { ...(this.dono.cripto ?? {}), ...Object.fromEntries(sy.filter((s) => mc[s]).map((s) => [s, mc[s]])) }, acoes: [...new Set([...(this.dono.acoes ?? []), ...sy.filter((s) => !mc[s] && !this.dono.cripto?.[s])])] };
+      await this.ctx.storage.put("dono", this.dono);
+      this.contas = Date.now(); // a análise refaz as contas da carteira assim que puder
+      await this.acorda();
+      this.ctx.waitUntil(this.analise(true));
+    }
+    return resposta({ ok: true, v: this.livro.v }, 200, cab);
+  }
+
+  /** Se o preço de venda de uma compra mudou, o aviso antigo já não conta: volta a avisar no preço novo. */
+  async mudou(niveis) {
+    const antes = new Map((this.dono.niveis ?? []).map((x) => [x.m, x.p])), v = (niveis ?? []).filter((x) => COMPRA.test(x.m) && antes.has(x.m) && Math.abs(antes.get(x.m) / x.p - 1) > 1e-6 && this.marcas[x.m]);
+    for (const x of v) delete this.marcas[x.m];
+    if (v.length) await this.ctx.storage.put("marcas", this.marcas);
+  }
+
+  async telemovel(b, cab) {
+    const q = b.s, p = this.dono.push;
+    if (!p?.priv) return resposta({ erro: "sem chaves" }, 409, cab);
+    if (!PUSH.test(q?.endpoint ?? "") && !(this.env.PUSH_TESTE && String(q?.endpoint).startsWith(this.env.PUSH_TESTE)) || !/^[A-Za-z0-9_-]{80,100}$/.test(q.keys?.p256dh ?? "") || !/^[A-Za-z0-9_-]{16,40}$/.test(q.keys?.auth ?? "")) return resposta({ erro: "não" }, 400, cab);
+    const n = { endpoint: q.endpoint, p256dh: q.keys.p256dh, auth: q.keys.auth, nome: String(b.n ?? "Telemóvel").slice(0, 30), em: new Date().toISOString() }, fora = (v) => v.filter((x) => x.endpoint !== n.endpoint);
+    this.novos = [...fora(this.novos), n].slice(-6);
+    this.mortos = this.mortos.filter((x) => x !== n.endpoint);
+    this.dono = { ...this.dono, on: true, push: { ...p, subs: [...fora(p.subs ?? []), n].slice(-6) } };
+    await this.ctx.storage.put({ dono: this.dono, novos: this.novos, mortos: this.mortos });
+    const foi = await this.avisa({ t: "Avisos ligados", x: "É aqui que te digo quando comprar e quando vender.", u: "/", prio: 4 }, n);
+    return resposta({ ok: true, foi }, 200, cab);
+  }
+
   // ---------------------------------------------------------------- ligar um telemóvel
   /** O telemóvel deixa aqui o endereço dele, já cifrado para o Mac, que o vem buscar e confere o código. O vigia não o consegue ler. */
   async entrega(r) {
@@ -372,6 +477,10 @@ export class Vigia extends DurableObject {
   webSocketClose(w) { try { w.close(); } catch { /* já fechada */ } }
 }
 
+const de64s = (s) => { try { return de64(String(s ?? "")); } catch { return new Uint8Array(); } };
+async function marcaDe(x) { return Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", typeof x === "string" ? te.encode(x) : x)), (b) => b.toString(16).padStart(2, "0")).join(""); }
+function igual(a, b) { let d = a.length ^ String(b).length; for (let i = 0; i < a.length; i++) d |= a.charCodeAt(i) ^ String(b).charCodeAt(i % String(b).length); return d === 0; }
+
 const casa = (env) => env.VIGIA.get(env.VIGIA.idFromName("um"), { locationHint: "weur" });
 async function certa(r, env) { // comparação de tempo constante
   const h = async (x) => new Uint8Array(await crypto.subtle.digest("SHA-256", te.encode(x)));
@@ -384,9 +493,16 @@ export default {
     const u = new URL(r.url);
     if (u.pathname === "/ao-vivo" && r.method === "GET") return casa(env).fetch(r);
     if (u.pathname === "/entrega" && r.method === "POST") return Number(r.headers.get("content-length") ?? 9999) > 3000 ? resposta({ erro: "grande de mais" }, 413) : casa(env).fetch(r);
-    if (!["/dono", "/mercado", "/avisa", "/estado", "/entregas"].includes(u.pathname) || !(await certa(r, env))) return resposta({ erro: "não existe" }, 404);
-    if (Number(r.headers.get("content-length") ?? 0) > 400_000) return resposta({ erro: "grande de mais" }, 413);
-    return casa(env).fetch(r);
+    const mac = await certa(r, env);
+    if (DO_DONO.includes(u.pathname) && !mac) { // a página do telemóvel: quem é, vê-se lá dentro
+      if (!["GET", "POST", "PUT", "OPTIONS"].includes(r.method) || Number(r.headers.get("content-length") ?? 0) > 400_000) return resposta({ erro: "não" }, 413);
+      const q = new Request(r); q.headers.delete("x-ha-chave");
+      return casa(env).fetch(q);
+    }
+    if (!["/dono", "/mercado", "/avisa", "/estado", "/entregas", "/cofre", "/guardado", "/livro", "/carteira"].includes(u.pathname) || !mac) return resposta({ erro: "não existe" }, 404);
+    if (Number(r.headers.get("content-length") ?? 0) > 1_500_000) return resposta({ erro: "grande de mais" }, 413);
+    const q = new Request(r); q.headers.set("x-ha-chave", "1"); // já se confirmou a chave do Mac
+    return casa(env).fetch(q);
   },
   async scheduled(_e, env) { await casa(env).fetch("https://vigia/acorda"); },
 };

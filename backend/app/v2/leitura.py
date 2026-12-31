@@ -93,7 +93,7 @@ def ao_vivo(nome, horas: float = 48, limite: int = 160) -> list[dict]:
     """As notícias com peso, ditas em português e juntas por acontecimento: uma linha por assunto, não por site."""
     g: dict[tuple, dict] = {}
     for a in Q.recentes(horas):
-        for s in a.tickers:
+        for s in dict.fromkeys("GOOGL" if t == "GOOG" else t for t in a.tickers):
             e = evento(a.title, s, a.tickers)
             if not e or not frase(e[0], s):
                 continue
@@ -115,4 +115,6 @@ def ao_vivo(nome, horas: float = 48, limite: int = 160) -> list[dict]:
                     "fontes": len(x["fontes"]), "quando": x["em"].isoformat() + "Z", "titulo": m.title, "fonte": m.publisher, "url": m.url,
                     "outras": [{"titulo": a.title, "fonte": a.publisher, "url": a.url, "quando": a.published_at.isoformat() + "Z"} for _, a in x["arts"][1:4]]})
     out.sort(key=lambda z: z["quando"], reverse=True)
+    visto: set = set()  # duas classes de ações da mesma empresa são o mesmo acontecimento
+    out = [z for z in out if not ((z["nome"], z["acontecimento"]) in visto or visto.add((z["nome"], z["acontecimento"])))]
     return out[:limite]

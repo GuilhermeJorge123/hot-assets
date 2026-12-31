@@ -4,7 +4,9 @@ from __future__ import annotations
 import asyncio
 import logging
 import re
+from datetime import datetime, timezone
 
+import httpx
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
@@ -15,7 +17,7 @@ from ..security import admin_user, current_user
 from ..v2 import cerebro as B
 from ..v2 import ciclo as K
 from ..v2 import compras as C
-from ..v2 import conselho, conversa, diario, empresa, erros, escola, guarda, ia
+from ..v2 import cofre, conselho, conversa, diario, empresa, erros, escola, guarda, ia
 from ..v2 import dados as D
 from ..v2 import leitura as L
 from ..v2 import noticias as Q
@@ -392,6 +394,7 @@ async def analise(sym: str, user: User = Depends(current_user), db: Session = De
     pos = next((i + 1 for i, x in enumerate(grupo) if x["sym"] == sym), None)
     rows = (D.VELAS.get(sym) or {}).get("rows") or []
     a["velas"] = [r[:6] for r in rows[-260:]] or [[d, c, c, c, c, 0] for d, c in D.FECHOS[sym][-260:]]
+    a["velas"] = _ate_hoje(a["velas"], D.FECHOS[sym])
     a["lugar"], a["de"] = pos, len(grupo)
     a["frescura"] = _frescura()
     ex, c1 = await _sem_esperar(f"extra:{sym}", lambda: empresa.extra(sym))
@@ -407,6 +410,21 @@ async def analise(sym: str, user: User = Depends(current_user), db: Session = De
     if a["tipo"] != "crypto":
         a["europa"] = _europa(db, sym, a["tipo"])
     return ok(a)
+
+
+def _ate_hoje(v: list[list], f: list) -> list[list]:
+    """O último preço do gráfico é sempre o mesmo do cimo da página, mesmo que as velas ainda não tenham chegado."""
+    if not v or not f:
+        return v
+    out = [list(r) for r in v]
+    for d, c in f:
+        if d > out[-1][0]:
+            o = out[-1][4]
+            out.append([d, o, max(o, c), min(o, c), c, 0])
+    if out[-1][0] == f[-1][0] and out[-1][4] != f[-1][1]:
+        c = f[-1][1]
+        out[-1][2:5] = [max(out[-1][2], c), min(out[-1][3], c), c]
+    return out[-260:]
 
 
 def _europa(db: Session, sym: str, tp: str) -> dict | None:
@@ -685,6 +703,54 @@ async def nuvem_desliga(user: User = Depends(admin_user), db: Session = Depends(
         return ok(_nuvem(await github.desligar(db), sg))
     except (github.Erro, segundo.Erro) as e:
         raise HTTPException(422, str(e)) from e
+
+
+class Palavra(BaseModel):
+    palavra: str = Field(min_length=8, max_length=200)
+
+
+async def _entrada(db: Session, user: User) -> dict:
+    from ..services.prices import get_state
+
+    st, sg = get_state(db, cofre.CHAVE) or {}, get_state(db, segundo.CHAVE)
+    db.commit()
+    g = await cofre.guardado(sg) if st.get("k") and segundo.ligado(sg) else None
+    return {"on": bool(st.get("k")), "pode": segundo.ligado(sg), "email": user.email, "em": st.get("em"), "dentro": [{"nome": s.get("n"), "em": datetime.fromtimestamp(s["em"] / 1000, timezone.utc).isoformat(timespec="seconds")} for s in (g or {}).get("sessoes") or []]}
+
+
+@router.get("/entrada")
+async def entrada(user: User = Depends(admin_user), db: Session = Depends(get_db)):
+    """O login da página do telemóvel: se já há palavra-passe e que aparelhos estão dentro."""
+    return ok(await _entrada(db, user))
+
+
+@router.post("/entrada")
+async def entrada_escolhe(b: Palavra, user: User = Depends(admin_user), db: Session = Depends(get_db)):
+    from ..services.prices import get_state
+
+    sg = get_state(db, segundo.CHAVE)
+    if not segundo.ligado(sg):
+        raise HTTPException(422, "Primeiro liga a app na internet e os preços ao segundo, nos passos 1 e 2.")
+    if len(set(b.palavra)) < 4 or b.palavra.lower() in (user.email.lower(), user.email.split("@")[0].lower(), "12345678", "password", "palavrapasse"):
+        raise HTTPException(422, "Essa é fácil de adivinhar. Escolhe outra.")
+    try:
+        await cofre.escolhe(db, sg, user.email, b.palavra)
+    except ValueError as e:
+        raise HTTPException(422, str(e)) from e
+    github.apressa()  # a página passa a ser escrita já com a chave nova
+    return ok(await _entrada(db, user))
+
+
+@router.delete("/entrada")
+async def entrada_tira(user: User = Depends(admin_user), db: Session = Depends(get_db)):
+    from ..services.prices import get_state
+
+    try:
+        await cofre.tira(db, get_state(db, segundo.CHAVE))
+    except (ValueError, httpx.HTTPError, KeyError, TypeError) as e:
+        raise HTTPException(422, str(e) if isinstance(e, ValueError) else "O vigia da Cloudflare não respondeu. Tenta outra vez daqui a pouco.") from e
+    github.apressa()
+    return ok(await _entrada(db, user))
 
 
 @router.post("/segundo/ligar")

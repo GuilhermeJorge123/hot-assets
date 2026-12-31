@@ -182,6 +182,11 @@ def _dias_ate(d: str | None) -> int | None:
         return None
 
 
+def nota_compra(bruto: float) -> int:
+    """De 70 a 92. As compras têm quase todas partes entre 45 e 85: a escala abre-se aí, para não darem todas a mesma nota."""
+    return round(70 + 22 * max(0.0, min(1.0, (bruto - 45) / 40)))
+
+
 def avaliar(sym: str, nt: dict | None = None, c: list[float] | None = None) -> dict | None:
     """Decisão, nota, condições (cumpridas ou não), preço que muda a decisão e plano. `c`: outros fechos, para perguntar "e se o preço fosse este?"."""
     c = c or D.serie(sym)
@@ -324,7 +329,7 @@ def avaliar(sym: str, nt: dict | None = None, c: list[float] | None = None) -> d
         z, fo = conselho.linha(pc_), conselho.FORTE
         pv = {"n": fo["n"], "pos": fo["pos"], "ret": fo["ret"], "d": fo["mediana"]} if forte else {"n": z["n"], "pos": z["acerto4"], "ret": z["media4"], "d": z["d4"]}
     # entre as que esperam, a força já não separa boas de más (testado); o que conta é estar perto de poder entrar
-    nota = 55 + round(14 * ordem["chance"] / 82) if ordem else round(lo + (54 - lo if dec == "esperar" else hi - lo) * bruto / 100)
+    nota = 55 + round(14 * ordem["chance"] / 82) if ordem else nota_compra(bruto) if dec == "comprar" and not contra else round(lo + (54 - lo if dec == "esperar" else hi - lo) * bruto / 100)
     if forte:  # sempre acima de qualquer compra normal
         nota = min(98, 93 + round(5 * (pc_ - conselho.FORTE["limiar"]) / 0.09))
     if ordem:  # as contas da ordem fazem-se com o preço dela, não com o de agora
@@ -489,7 +494,7 @@ def analise(sym: str, arts: list | None = None, outros: list[dict] | None = None
     alt = []
     for o in [x for x in (outros or []) if x["sym"] != sym and x["tipo"] in (("crypto",) if cr else ("stock", "etf"))][:3]:
         if o["decisao"] == "comprar":
-            alt.append({"sym": o["sym"], "nome": o["nome"], "nota": o["nota"], "decisao": "comprar", "texto": "Também é compra, com nota " + ("mais baixa: " if o["nota"] < a["nota"] else "igual ou mais alta: ") + _pior(a, o)})
+            alt.append({"sym": o["sym"], "nome": o["nome"], "nota": o["nota"], "decisao": "comprar", "texto": f"{'Também é' if dec == 'comprar' else 'Já é'} compra, com {'nota mais baixa' if o['nota'] < a['nota'] else 'a mesma nota' if o['nota'] == a['nota'] else 'nota mais alta'}: " + _pior(a, o)})
         elif o.get("ordem"):
             alt.append({"sym": o["sym"], "nome": o["nome"], "nota": o["nota"], "texto": f"Só lhe falta o preço: deixa-se uma ordem de compra a {T.num(o['ordem']['preco'])} dólares."})
         else:

@@ -254,6 +254,18 @@ def _frase(k: str, q: dict, x: float, ctx: dict, nt: dict, temas: list[dict], sy
     return f"Apresenta resultados a {r[8:10]}/{r[5:7]}." if r else "Não há resultados marcados para os próximos tempos."
 
 
+def _avesso(k: str, q: dict, voto: float) -> str:
+    """Quando o voto parece ao contrário do que se lê, diz-se porquê: é o que os testes mostraram, e não o que parece lógico."""
+    if abs(voto) <= 0.12:
+        return ""
+    fav, alto = voto > 0, {"calma": q["calma"] > 50, "mes": q["mes"] > 50, "folego": q["folego"] > 50, "forca": q["forca"] > 50}.get(k)
+    if alto is None:
+        return ""
+    if k == "calma":
+        return (" Nos testes, as que mexem um pouco mais chegaram mais vezes ao preço de venda." if fav else "") if alto else (" Com tão pouco movimento, custa mais chegar ao preço de venda." if not fav else "")
+    return " Nos testes, as que já tinham subido tanto renderam menos a seguir." if alto and not fav else " Nos testes, as que vinham de um descanso renderam mais a seguir." if fav and not alto else ""
+
+
 def reunir(sym: str, c: list[float], ctx: dict, nt: dict, temas: list[dict], acerto: int | None, forte_: bool) -> dict:
     """A reunião toda, para mostrar: o que cada um diz, para que lado puxa e quanto conta."""
     q, x = olhar(sym, c, ctx, nt, temas)
@@ -269,7 +281,7 @@ def reunir(sym: str, c: list[float], ctx: dict, nt: dict, temas: list[dict], ace
         pts = 100 * p * (1 - p) * z if conta else 0.0
         voto = _lim(z / 0.35, -1, 1) if conta else _lim(x[k], -1, 1)
         pl = m["placar"].get(k) or [0, 0]
-        out.append({"id": k, "nome": QUEM[k][0], "foco": QUEM[k][1], "voto": round(voto, 3), "pontos": round(pts, 1), "peso": round(ps[k]) if conta else 0, "conta": conta, "estagio": k in ESTAGIO[cl], "texto": _frase(k, q, x[k], ctx, nt, temas, sym), "certos": pl[0], "vezes": pl[1]})
+        out.append({"id": k, "nome": QUEM[k][0], "foco": QUEM[k][1], "voto": round(voto, 3), "pontos": round(pts, 1), "peso": round(ps[k]) if conta else 0, "conta": conta, "estagio": k in ESTAGIO[cl], "texto": _frase(k, q, x[k], ctx, nt, temas, sym) + (_avesso(k, q, voto) if conta else ""), "certos": pl[0], "vezes": pl[1]})
     fav = [o for o in out if o["voto"] > 0.12]
     con = [o for o in out if o["voto"] < -0.12]
     return {"classe": cl, "acerto": acerto, "forte": forte_, "quem": out, "favor": len(fav), "contra": len(con), "neutros": len(out) - len(fav) - len(con), "casos": m["n"] + m["novos"], "historia": {k: FORTE[k] for k in ("porano", "pos", "perda")}}

@@ -22,6 +22,7 @@ from . import noticias as Q
 
 log = logging.getLogger(__name__)
 ESTADO: dict = {}
+REPETIDAS = {"GOOG"}  # a outra classe de ações da mesma empresa: nas listas entra só uma
 PASSO = {"texto": "A ligar às fontes", "n": 0}
 _lock: asyncio.Lock | None = None
 _ult = {"acoes": 0.0, "hist": 0.0, "cripto": 0.0, "sent": 0.0, "agenda": 0.0, "empresa": 0.0, "guardar": 0.0, "conselho": 0.0, "alvos": 0.0}
@@ -56,7 +57,7 @@ def decidir() -> dict:
         nn = get_state(s, "last_news_update").get("at")
     B.preparar(cl, tms, nts, res)
     antes_c, B.CONTEXTO["contra"] = B.CONTEXTO.get("contra"), None
-    lista = B.escolhe_contra(B.ordenar([x for x in (B.avaliar(y) for y in [*D.UNIVERSO, *D.ETFS, *D.CRIPTO]) if x]), antes_c)
+    lista = B.escolhe_contra(B.ordenar([x for x in (B.avaliar(y) for y in [*(s for s in D.UNIVERSO if s not in REPETIDAS), *D.ETFS, *D.CRIPTO]) if x]), antes_c)
     acoes = [x for x in lista if x["tipo"] != "crypto"]
     cripto = [x for x in lista if x["tipo"] == "crypto"]
     antes = {x["sym"]: x for x in ESTADO.get("lista") or []}
@@ -68,8 +69,9 @@ def decidir() -> dict:
             "bolsa_aberta": is_us_market_open(utcnow()),
             "contas": Q.contas(),
             "ctx": {"resultados": res, "rank_vol": B.CONTEXTO["rank_vol"], "compras": B.CONTEXTO["compras"], "contra": B.CONTEXTO.get("contra")}}
-    ESTADO.clear()
-    ESTADO.update(novo)
+    ESTADO.update(novo)  # sem o esvaziar primeiro: quem estiver a ler nesse instante nunca encontra a app vazia
+    for k in set(ESTADO) - set(novo):
+        ESTADO.pop(k, None)
     D.gravar("estado.json", ESTADO)
     return novo
 

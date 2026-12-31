@@ -26,6 +26,7 @@ from ..services import alerts, market
 from ..services.prices import get_state, set_state
 from . import cerebro as B
 from . import ciclo as K
+from . import cofre
 from . import dados as D
 from . import leitura as L
 from . import tec as T
@@ -88,7 +89,7 @@ def do_dono(s: Session, uid: str, pagina: str | None) -> dict:
         if a["tipo"] == "preco" and (not x.get("feita") or x.get("calada")) and (x.get("k0") or x["k"]) != "sim":  # se já lá estava ao pedir, espera-se que saia e volte
             nivel(f"vigia:{x['id']}", a["sym"], 1 if a["acima"] else -1, a["preco"], *vigias.txt_preco(a, "{p}"), 4)
     syms = {n["s"] for n in niveis}
-    return {"on": bool(st.get("on")), "hot": bool(st.get("hot", True)), "pagina": pagina, "niveis": niveis, "cripto": _pares(sorted(syms)), "acoes": sorted(x for x in syms if x not in D.CRIPTO),
+    return {"on": bool(st.get("on")), "hot": bool(st.get("hot", True)), "livro": (get_state(s, cofre.CHAVE) or {}).get("v") or 0, "pagina": pagina, "niveis": niveis, "cripto": _pares(sorted(syms)), "acoes": sorted(x for x in syms if x not in D.CRIPTO),
             "feitas": [k for k in st.get("sent") or {} if k.endswith((":pos", ":neg"))],
             "push": {"priv": pu.get("priv"), "pub": pu.get("pub"), "subs": [{k: q[k] for k in ("endpoint", "p256dh", "auth")} for q in pu.get("subs") or []]}}
 
@@ -320,6 +321,7 @@ async def passo(db: Session, so_dono: bool = False) -> dict:  # noqa: C901
     if not ligado(st):
         return st
     so_dono = so_dono and bool(st.get("vivo"))  # acabado de criar, insiste-se com tudo até responder
+    await cofre.sincroniza(db, st)  # primeiro a carteira: os preços a vigiar saem dela
     d = await asyncio.to_thread(do_dono, db, st["uid"], (get_state(db, github.CHAVE) or {}).get("pagina"))
     db.commit()
     h = hashlib.sha1(json.dumps({**d, "niveis": [{k: v for k, v in n.items() if k != "ref"} for n in d["niveis"]]}, sort_keys=True).encode()).hexdigest()

@@ -226,6 +226,7 @@ def check(s: Session, so: str | None = None) -> dict:
                 manda(*txt_limite(nm, _num(v["price"]), v["stop"], cur), 5, "warning", f"{op['id']}:neg", rota)
             else:
                 manda(f"{nm}: {'confirma o preço' if v['action'].startswith('Confirma') else 'acabou o prazo'}", f"Mudou mais de 35% de um dia para o outro. Vê o preço na corretora antes de venderes." if v["action"].startswith("Confirma") else f"Preço {_num(v['price'])} {cur}. Vende e espera pela próxima oportunidade.", 4, "hourglass", f"{op['id']}:watch", rota)
+        tenho = {o["symbol"] for o in (get_state(s, f"ops:{u.id}") or {}).get("items") or [] if o.get("status") != "closed"} | {p["symbol"] for p in (get_state(s, f"nostop:{u.id}") or {}).get("positions") or []}
         lista = ciclo.ESTADO.get("lista") or []
         certo = lambda x: x["tipo"] == "crypto" or x["atr_certo"] and not D2.velho(x["sym"])  # noqa: E731
         lx = datetime.now(ZoneInfo("Europe/Lisbon"))
@@ -253,7 +254,7 @@ def check(s: Session, so: str | None = None) -> dict:
             if m and manda("O teu resumo da manhã", resumo.curto(m), 3, "sunrise"):
                 st["manha_em"] = lx.date().isoformat()
         if st.get("hot"):
-            for v in diario.saidas():  # a hora de vender o que a app aconselhou, mesmo a quem não registou a compra
+            for v in (x for x in diario.saidas() if x["sym"] not in tenho):  # a hora de vender o que a app aconselhou, mesmo a quem não registou a compra
                 manda(v["t"], v["x"], 5, "white_check_mark", v["m"], f"/analisar/{v['sym']}")
             vb = B2.CONTEXTO.get("voto_btc") or {}
             if vb.get("limiar") is not None and not D2.velho("BTC"):  # a Bitcoin manda nas outras todas: virar de direção muda o risco de cada compra
@@ -268,14 +269,14 @@ def check(s: Session, so: str | None = None) -> dict:
                 if tr["dia"] < (lx.date() - timedelta(days=10)).isoformat() or manda("A app corrigiu-se na cripto", escola.frase(tr) + " Vê porquê nos Resultados.", 3, "mortar_board", f"escola:{tr['dia']}", "/resultados"):
                     st["escola"] = tr["dia"]
             for typ, label in (("stock", "ações"), ("crypto", "cripto")):
-                top = next((x for x in lista if (x["tipo"] == "crypto") == (typ == "crypto")), None)
-                if not top:
+                top = next((x for x in lista if (x["tipo"] == "crypto") == (typ == "crypto") and not (x["decisao"] == "comprar" and x["sym"] in tenho)), None)  # a que ele já tem não é novidade: conta a seguinte
+                if not top or top["decisao"] == "comprar" and lx.hour < 8:  # uma compra nova não acorda ninguém: fica para as 8h
                     continue
                 if top["decisao"] == "comprar" and not certo(top):
                     continue  # a oscilação ou o preço ainda não estão confirmados: fica para a próxima volta
                 if top.get("forte"):
                     label = "ações, e é uma escolha forte"
-                risco = f"O conselho dá-lhe {top['acerto']}% de hipóteses. " if top.get("forte") else "Compra arriscada: o mercado da cripto está contra. " if top.get("contra") else ""
+                risco = f"O conselho dá-lhe {top['acerto']}% de hipóteses. " if top.get("forte") else "Compra arriscada: o mercado da cripto está contra. " if top.get("contra") else f"No passado, {top['prova']['ganhou']} em 100 deram lucro. " if typ == "stock" and top["decisao"] == "comprar" and top.get("prova") else ""
                 novo = top["sym"] if top["decisao"] == "comprar" else ""
                 prev = (st.get("top2") or {}).get(typ)
                 if novo == prev:
@@ -290,11 +291,13 @@ def check(s: Session, so: str | None = None) -> dict:
                     continue
                 if not novo or manda(f"Compra n.º 1 em {label}: {top['nome']}", f"{risco}Nota {top['nota']}. {_alvo_hoje(top)} Abre a app para veres porquê.", 4, "bell", f"compra:{lx.date()}:{novo}", f"/analisar/{novo}"):
                     st.setdefault("top2", {})[typ] = novo
-            cs = [x for x in lista if x["tipo"] == "crypto" and x["decisao"] == "comprar" and certo(x)]
+            cc = [x for x in lista if x["tipo"] == "crypto" and x["decisao"] == "comprar" and certo(x)]
+            cs = [x for x in cc if x["sym"] not in tenho]
             if cs and 9 <= lx.hour < 23 and not any(k.startswith(f"compra:{lx.date()}:") and k.split(":")[2] in D2.CRIPTO for k in done):
                 # todos os dias há uma cripto para comprar, mesmo que seja a mesma de ontem; e, para quem já a tem, a seguinte
                 x, y = cs[0], cs[1] if len(cs) > 1 else None
-                manda(f"Cripto de hoje: {x['nome']}", ("Compra arriscada: o mercado está contra. " if x.get("contra") else "") + f"{_perto(x)}" + (f" Já tens {x['nome']}? A seguinte é {y['nome']}: {_perto(y)[0].lower()}{_perto(y)[1:]}" if y else f" Se já tens {x['nome']}, não compres mais: espera pela venda."),
+                ja = f"Já tens {cc[0]['nome']}, por isso a de hoje é a seguinte. " if cc[0]["sym"] in tenho else ""
+                manda(f"Cripto de hoje: {x['nome']}", ja + ("Compra arriscada: o mercado está contra. " if x.get("contra") else "") + f"{_perto(x)}" + ("" if tenho & set(D2.CRIPTO) else f" Já tens {x['nome']}? A seguinte é {y['nome']}: {_perto(y)[0].lower()}{_perto(y)[1:]}" if y else f" Se já tens {x['nome']}, não compres mais: espera pela venda."),
                       4, "sunrise", f"cripto:{lx.date()}", f"/analisar/{x['sym']}")
             # sem nenhuma ação em compra, a meio do dia: que ordem deixar antes de a bolsa americana abrir
             od = next((x for x in lista if x.get("ordem") and certo(x)), None)
