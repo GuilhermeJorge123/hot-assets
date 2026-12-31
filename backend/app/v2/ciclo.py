@@ -14,7 +14,7 @@ from ..services.prices import get_state, set_state
 from . import cerebro as B
 from . import dados as D
 from . import leitura as L
-from . import diario, escola, voz
+from . import conselho, diario, escola, voz
 from . import empresa, valor
 from . import confere
 from . import mundo as M
@@ -24,7 +24,7 @@ log = logging.getLogger(__name__)
 ESTADO: dict = {}
 PASSO = {"texto": "A ligar às fontes", "n": 0}
 _lock: asyncio.Lock | None = None
-_ult = {"acoes": 0.0, "hist": 0.0, "cripto": 0.0, "sent": 0.0, "agenda": 0.0, "empresa": 0.0, "guardar": 0.0, "alvos": 0.0}
+_ult = {"acoes": 0.0, "hist": 0.0, "cripto": 0.0, "sent": 0.0, "agenda": 0.0, "empresa": 0.0, "guardar": 0.0, "conselho": 0.0, "alvos": 0.0}
 
 def lock() -> asyncio.Lock:
     global _lock
@@ -79,6 +79,17 @@ def _trocou() -> None:
     x = m["trocas"][-1] if m["trocas"] else None
     if x and x["dia"] == m["vista"]:
         ESTADO["registo"] = [*(ESTADO.get("registo") or []), {"em": D.agora(), "sym": None, "tipo": "crypto", "tom": 1, "texto": escola.frase(x)}]
+
+
+async def _aprender() -> None:
+    """O conselho guarda o que cada especialista disse hoje e corrige-se com os casos que já têm desfecho."""
+    nts = B.CONTEXTO.get("noticias") or {}
+    await asyncio.to_thread(conselho.guardar_casos, ESTADO["lista"], B.CONTEXTO, ESTADO["bolsa_aberta"], B._temas_do, lambda s: L.ler(s, nts.get(s) or []))
+    if not D.travado():
+        await asyncio.gather(*(D.velas_acao(s, max_age=12 * 3600) for s in conselho.por_decidir()))
+    r = await asyncio.to_thread(conselho.corrigir)
+    if r:
+        log.info("conselho: aprendi com %s", r)
 
 
 def _registo(antes: dict, lista: list[dict], acoes: list, cripto: list, tms: list) -> list[dict]:
@@ -211,6 +222,12 @@ async def precos(forca: bool = False) -> dict:
             await diario.passo(ESTADO["lista"], ESTADO["bolsa_aberta"])
         except Exception:  # noqa: BLE001 — a prova diária nunca pode travar a análise
             log.exception("v2: prova diária")
+        if t - _ult["conselho"] > 1500:
+            _ult["conselho"] = t
+            try:
+                await _aprender()
+            except Exception:  # noqa: BLE001 — aprender nunca pode travar a análise
+                log.exception("v2: conselho")
         if t - _ult["guardar"] > 600:
             _ult["guardar"] = t
             await asyncio.to_thread(D.guardar)

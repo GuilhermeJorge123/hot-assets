@@ -6,7 +6,7 @@ As regras vêm de testes ao passado (2012–2026 nas ações, 2018–2026 na cri
 - Ações: compensou comprar as mais fortes do último ano quando fazem uma pausa curta, sem esperar por confirmação da bolsa.
 - As notícias e as datas de resultados travam compras (prudência); não foram testadas no passado e por isso nunca forçam uma compra.
 
-A nota segue a decisão: Comprar 70–92, Esperar 40–69 (55 ou mais se só falta o preço), Evitar 5–39. Assim a nota mais alta é sempre a melhor compra.
+A nota segue a decisão: Escolha forte 93–98, Comprar 70–92, Esperar 40–69 (55 ou mais se só falta o preço), Evitar 5–39. Assim a nota mais alta é sempre a melhor compra.
 """
 from __future__ import annotations
 
@@ -14,6 +14,7 @@ import json
 import re
 from datetime import date
 
+from . import conselho
 from . import dados as D
 from . import escola
 from . import leitura as L
@@ -159,6 +160,7 @@ def preparar(clima: dict, temas: list[dict], noticias: dict[str, list], resultad
     ordem = sorted(vol, key=vol.get, reverse=True)
     CONTEXTO.update(clima=clima, temas=temas, noticias=noticias, resultados=resultados, forca={**fa, **fc}, volume=vol,
                     rank_vol={s: i + 1 for i, s in enumerate(ordem)}, voto_btc=T.voto(D.serie("BTC")) if len(D.serie("BTC")) >= 200 else None)
+    conselho.preparar(CONTEXTO)
 
 
 def _forca(sym: str) -> float:
@@ -286,6 +288,14 @@ def avaliar(sym: str, nt: dict | None = None, c: list[float] | None = None) -> d
         if ch >= 15:  # mais longe do que isso, a ordem quase nunca compra: é só esperar
             ordem = {"preco": gat["preco"], "pct": gat["preco"] / p - 1, "chance": ch, "aberta": aberta, "dia": D.proxima_sessao(), "alvo": None, "limite": None}
 
+    # o conselho dos especialistas: a probabilidade de esta compra dar lucro. Quando passa o limiar é uma escolha forte: passa à frente e vende-se a +3%
+    regra, forte, pc_ = False, False, None
+    if tp == "stock":
+        regra = p > m200 and r2 < 10 and f >= 70 and (T.atr_fechos(c) or 1) <= 0.045
+        if compra and not pan:
+            pc_ = conselho.prob("stock", conselho.olhar(sym, c, CONTEXTO, nt, _temas_do({"tipo": tp, "setor_id": (D.UNIVERSO.get(sym) or {}).get("s")}))[1])
+            forte = conselho.forte(pc_)
+
     # nota: partes de 0 a 100, com o mesmo peso para ações e cripto
     vento = (cl.get("cripto" if cr else "acoes") or {}).get("nota", 50)
     dist = (p / (m50 if cr else m200) - 1) / (0.25 if cr else 0.30)
@@ -299,7 +309,7 @@ def avaliar(sym: str, nt: dict | None = None, c: list[float] | None = None) -> d
     if contra:
         lo, hi = 74 - 2 * lugar, 75 - 2 * lugar  # por ordem de escolha, e abaixo de qualquer compra que passe em tudo com folga
     pl = plano(tp)
-    alvo = p * (1 + (min(CONTRA_PCT, 3 * atr) if contra else lucro_alvo(pl, atr)))
+    alvo = p * (1 + (min(CONTRA_PCT, 3 * atr) if contra else min(conselho.ALVO["stock"], 3 * atr) if forte and modo() == "certo" else lucro_alvo(pl, atr)))
     limite = m50 if cr else p * (1 - pl["limite"] * atr)
     if cr and limite >= p:
         limite = p * (1 - 2.5 * atr)
@@ -310,11 +320,16 @@ def avaliar(sym: str, nt: dict | None = None, c: list[float] | None = None) -> d
     if pare:  # só com as que mexem parecido: o mesmo número em todos os ecrãs
         z = min(pare, key=lambda o: abs(o["alvo"] - (alvo / p - 1)))
         pv = {"n": z["n"], "pos": z["ganhou"], "ret": z["media"], "d": z["dias"]}
+    if pc_ is not None and modo() == "certo":  # o mesmo número em todos os ecrãs: o que aconteceu às compras a que o conselho dava uma probabilidade parecida
+        z, fo = conselho.linha(pc_), conselho.FORTE
+        pv = {"n": fo["n"], "pos": fo["pos"], "ret": fo["ret"], "d": fo["mediana"]} if forte else {"n": z["n"], "pos": z["acerto4"], "ret": z["media4"], "d": z["d4"]}
     # entre as que esperam, a força já não separa boas de más (testado); o que conta é estar perto de poder entrar
     nota = 55 + round(14 * ordem["chance"] / 82) if ordem else round(lo + (54 - lo if dec == "esperar" else hi - lo) * bruto / 100)
+    if forte:  # sempre acima de qualquer compra normal
+        nota = min(98, 93 + round(5 * (pc_ - conselho.FORTE["limiar"]) / 0.09))
     if ordem:  # as contas da ordem fazem-se com o preço dela, não com o de agora
         ordem["alvo"], ordem["limite"] = ordem["preco"] * alvo / p, ordem["preco"] * limite / p
-    return {"sym": sym, "nome": nome(sym), "tipo": tp, "decisao": dec, "contra": contra, "escolha": {"id": escola.regra(), "curta": escola.REGRAS[escola.regra()]["curta"], "lugar": lugar + 1, "titulo": LUGAR[lugar], "porque": escola.porque(sym, lugar), "trinta": pv["dias30"], "presas": 100 - pv["dias180"]} if contra else None, "nota": nota, "ordem": ordem, "bruto": round(bruto, 1),
+    return {"sym": sym, "nome": nome(sym), "tipo": tp, "decisao": dec, "contra": contra, "forte": forte, "acerto": round(pv["pos"]) if pc_ is not None and modo() == "certo" else None, "regra": regra, "escolha": {"id": escola.regra(), "curta": escola.REGRAS[escola.regra()]["curta"], "lugar": lugar + 1, "titulo": LUGAR[lugar], "porque": escola.porque(sym, lugar), "trinta": pv["dias30"], "presas": 100 - pv["dias180"]} if contra else None, "nota": nota, "ordem": ordem, "bruto": round(bruto, 1),
             "preco": p, "dia": T.ret(c, 1), "semana": T.ret(c, 5 if not cr else 7), "mes": T.ret(c, 21 if not cr else 30), "ano": T.ret(c, 251 if not cr else 365),
             "atr": round(atr, 5), "atr_certo": atr_ok, "condicoes": conds, "gatilho": gat, "panico": pan, "forca": f, "setor": setor_pt((D.UNIVERSO.get(sym) or {}).get("s")) if tp == "stock" else None,
             "setor_id": (D.UNIVERSO.get(sym) or {}).get("s"), "partes": [{"nome": a, "valor": round(v), "peso": round(w * 100), "texto": t} for a, v, w, t in partes],
@@ -354,6 +369,8 @@ def analise(sym: str, arts: list | None = None, outros: list[dict] | None = None
     falta = [c for c in a["condicoes"] if not c["ok"]]
     num1 = bool(outros) and outros[0]["sym"] == sym
 
+    a["conselho"] = conselho.reunir(sym, D.serie(sym), CONTEXTO, nt, tms, a["acerto"], a["forte"]) if a["tipo"] != "etf" else None
+
     # 1. veredicto numa frase
     if dec == "comprar":
         ver = f"Compra {n} a {T.num(a['preco'])} dólares e vende tudo a {T.num(pl['alvo'])}, com {T.pc(pl['alvo_pct'])} de lucro."
@@ -381,6 +398,9 @@ def analise(sym: str, arts: list | None = None, outros: list[dict] | None = None
         else:
             pq.append(f"{n} é das ações mais fortes do último ano ({T.pc(a['ano'])}) e bate {round(a['forca'])}% das 400 mais negociadas, já a descontar a agitação." if not a["panico"] else
                       f"Há pânico na bolsa e {n} caiu com o resto, mas continua em subida de fundo. Comprar boas empresas em dias de pânico foi, no passado, o que correu melhor.")
+        if a["forte"]:
+            fo = conselho.FORTE
+            pq.insert(0, f"É uma escolha forte: o conselho dos especialistas dá-lhe {a['acerto']}% de hipóteses. Só há dias destes perto de {fo['porano']} vezes por ano.")
         if not cr:
             pq.append(f"Está em saldo: {'caiu ' + T.pc(-a['semana'], sinal=False) + ' numa semana' if (a['semana'] or 0) < -0.002 else 'recuou nos últimos dias'} sem perder a subida de fundo. Foi nestas pausas que comprar compensou mais.")
         if num1:
@@ -429,6 +449,9 @@ def analise(sym: str, arts: list | None = None, outros: list[dict] | None = None
         if a["contra"]:
             k = contra_()["carteira"]
             riscos.insert(0, f"Comprar sempre assim, dividido por {k['partes']} moedas e a vender só com lucro, {'rendeu' if k['ano'] > 0 else 'perdeu'} perto de {abs(k['ano'])}% por ano desde abril de 2022, com uma queda de {abs(k['queda'])}% pelo caminho." + (" Tudo numa só correu pior." if k["uma"] < k["ano"] else ""))
+    elif a["forte"]:
+        fo = conselho.FORTE
+        riscos.append(f"Acerta muito, mas quando falha, falha a sério: perdeu {T.num(abs(fo['perda']), 0)}% em média. Uma perda dessas apaga o ganho de cinco compras certas. Por isso não ponhas tudo numa só.")
     elif dec == "comprar" and -pl["limite_pct"] > 1.5 * pl["alvo_pct"]:
         k = round(-(pl["limite_pct"] - pl["custo"] / 100) / (pl["alvo_pct"] - pl["custo"] / 100))
         riscos.append(f"O lucro é pequeno de propósito, para acertar mais vezes. Em troca, uma venda no limite apaga o ganho de {k} que corram bem.")
@@ -475,12 +498,18 @@ def analise(sym: str, arts: list | None = None, outros: list[dict] | None = None
 
     passado = (f"Desde 2018, a app encontrou {T.num(pv['n'], 0)} situações com esta mesma regra em moedas que mexem parecido. {pv['ganhou']} em cada 100 chegaram ao preço de venda no primeiro mês, e metade em {round(pv['dias'])} dias ou menos. Desde 2022, {ESPERA['dias180']} em 100 tinham lá chegado ao fim de seis meses. As que nunca chegaram estão a perder {abs(ESPERA['presas'])}% em média: é esse o risco de não vender a perder.") if cr else (f"Desde 2007, a app encontrou {T.num(pv['n'], 0)} situações com esta mesma regra{' em ações que mexem parecido' if pl['modo'] == 'certo' and a['tipo'] != 'etf' and not a['panico'] else ''}. {pv['ganhou']} em cada 100 acabaram com lucro, a média foi {T.pc(pv['media'] / 100, 1)} por compra e "
                f"cada uma demorou perto de {pl['duracao']} dias.")
+    if a["acerto"] is not None and not a["forte"] and pl["modo"] == "certo":
+        passado = (f"De 2011 a 2026 houve {T.num(pv['n'], 0)} compras a que o conselho dava uma probabilidade parecida com esta. {pv['ganhou']} em cada 100 acabaram com lucro, metade em {round(pv['dias'])} dias de bolsa ou menos, e a média foi {T.pc(pv['media'] / 100, 1)} por compra.")
+    if a["forte"]:
+        fo = conselho.FORTE
+        passado = passado if pl["modo"] != "certo" else (f"De 2011 a 2026 houve {fo['n']} dias com uma escolha forte. {fo['pos']} em cada 100 deram lucro, metade em {fo['mediana']} dias ou menos, e a média foi de {T.pc(fo['ret'] / 100, 1)} por compra, já a contar com as que falharam. "
+                   "Cada ano foi avaliado só com o que se sabia até aí.")
     if a["contra"]:
         lg = a["escolha"]["lugar"]
         pc_ = contra_(lg - 1)
         passado = (f"Desde 2018, com a Bitcoin sem força, testei {T.num(pv['n'], 0)} dias a comprar {a['escolha']['curta'] if lg == 1 else f'a {lg}.ª escolha desta regra'}. {pc_['dias7']} em cada 100 subiram 3% em sete dias, {pc_['dias30']} num mês e {pc_['dias180']} em seis meses. "
                    f"Mas o resultado médio ao fim de um mês foi de {T.pc(pc_['ret'] / 100, 1)} por compra: acerta-se muitas vezes, e as poucas que falham caem muito. O teste inclui moedas que quase desapareceram, como a Luna.")
-    if a["tipo"] == "stock" and not a["panico"]:
+    if a["tipo"] == "stock" and not a["panico"] and not a["forte"]:
         b = prova("stock")["base"]
         s_ = prova("stock")["sig"]
         passado += f" Em todas as ações juntas, a regra deu {round(s_['pos'])} em 100 e {T.pc(s_['ret'] / 100, 1)} por compra; comprar ao acaso, com o mesmo plano, deu {round(b['pos'])} em 100 e {T.pc(b['ret'] / 100, 1)}. A regra ajuda, mas a vantagem é pequena."

@@ -273,7 +273,9 @@ def check(s: Session, so: str | None = None) -> dict:
                     continue
                 if top["decisao"] == "comprar" and not certo(top):
                     continue  # a oscilação ou o preço ainda não estão confirmados: fica para a próxima volta
-                risco = "Compra arriscada: o mercado da cripto está contra. " if top.get("contra") else ""
+                if top.get("forte"):
+                    label = "ações, e é uma escolha forte"
+                risco = f"O conselho dá-lhe {top['acerto']}% de hipóteses. " if top.get("forte") else "Compra arriscada: o mercado da cripto está contra. " if top.get("contra") else ""
                 novo = top["sym"] if top["decisao"] == "comprar" else ""
                 prev = (st.get("top2") or {}).get(typ)
                 if novo == prev:

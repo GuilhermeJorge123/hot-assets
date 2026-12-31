@@ -15,7 +15,15 @@ MIN_PARTE = 50  # menos do que isto por compra não vale a pena dividir
 
 def opcoes(a: dict) -> list[dict]:
     """Para cada percentagem de venda, o que aconteceu no passado a compras iguais em ativos que mexem parecido."""
-    return B.parecidas(a["tipo"], a["atr"], bool(a.get("contra")))
+    v = B.parecidas(a["tipo"], a["atr"], bool(a.get("contra")))
+    if a.get("acerto") is None or not v:
+        return v
+    # o conselho já disse quanto espera desta compra: as outras percentagens acompanham, para o mesmo ativo não ter dois números
+    from math import exp, log
+
+    rec, L = min(v, key=lambda o: abs(o["alvo"] - a["plano"]["alvo_pct"])), lambda x: log(max(1, min(99, x)) / (100 - max(1, min(99, x))))
+    d, m = L(a["prova"]["ganhou"]) - L(rec["ganhou"]), a["prova"]["media"] - rec["media"]
+    return [{**o, "ganhou": a["prova"]["ganhou"] if o is rec else round(100 / (1 + exp(-(L(o["ganhou"]) + d)))), "media": round(o["media"] + m, 2), "dias": round(a["prova"]["dias"]) if o is rec else o["dias"]} for o in v]
 
 
 def _linha(a: dict, euros: float, pct: float | None) -> dict:

@@ -20,7 +20,7 @@ from pathlib import Path
 
 log = logging.getLogger("vigia")
 PAGINA, AVISOS = "pagina@vigia.local", "avisos@vigia.local"
-ROTAS = ["/api/v2/estado", "/api/v2/agora", "/api/v2/mapa", "/api/v2/diario", "/api/v2/lista?tipo=stock", "/api/v2/lista?tipo=crypto", "/api/v2/lista?tipo=etf", "/api/v2/noticias", "/api/v2/mercado", "/api/v2/provas", "/api/v2/erros", "/api/v2/escola", "/api/v2/preferencias", "/api/brands"]
+ROTAS = ["/api/v2/estado", "/api/v2/agora", "/api/v2/mapa", "/api/v2/diario", "/api/v2/lista?tipo=stock", "/api/v2/lista?tipo=crypto", "/api/v2/lista?tipo=etf", "/api/v2/noticias", "/api/v2/mercado", "/api/v2/provas", "/api/v2/erros", "/api/v2/escola", "/api/v2/conselho", "/api/v2/preferencias", "/api/brands"]
 VALOR = 1000
 
 
@@ -169,7 +169,7 @@ async def escrever(uid: str, saida: Path) -> int:
     from ..security import current_user
     from . import ciclo as K
     from . import dados as D
-    from . import diario
+    from . import conselho, diario
 
     with session_scope() as s:
         u = s.get(User, uid)
@@ -216,6 +216,7 @@ async def escrever(uid: str, saida: Path) -> int:
     finally:
         API._sem_esperar = espera
         app.dependency_overrides.pop(current_user, None)
+    (saida / "conselho_bruto.json").write_text(json.dumps(conselho.ler(), ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     (saida / "diario_bruto.json").write_text(json.dumps(diario.bruto(), ensure_ascii=False), encoding="utf-8")
     if _PUB.get("chave"):
         (saida / "avisos.json").write_text(json.dumps({k: _PUB[k] for k in ("chave", "cifra", "caixa", "ligados", "ao_vivo") if k in _PUB}), encoding="utf-8")

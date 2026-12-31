@@ -304,7 +304,7 @@ async def passo(lista: list[dict], aberta: bool) -> dict:
             x = next((y for y in lista if y.get("contra") and not _tem(m, y["sym"], hoje)), x)  # já se tem a primeira: no dia seguinte entra a segunda, e depois a terceira
         if x["decisao"] == "comprar":
             if not _tem(m, x["sym"], hoje):
-                _entra(m, _aposta(cl, x["sym"], hoje, "vivo", "comprar", x["nota"], x["preco"], x["atr"], T.media(D.serie(x["sym"]), 50) or x["preco"], pct=x["plano"]["alvo_pct"] if x.get("contra") else None))
+                _entra(m, _aposta(cl, x["sym"], hoje, "vivo", "comprar", x["nota"], x["preco"], x["atr"], T.media(D.serie(x["sym"]), 50) or x["preco"], pct=x["plano"]["alvo_pct"] if x.get("contra") or x.get("forte") else None))
                 novas += 1
             continue
         if cedo or hoje in {a["dia"] for a in m["apostas"] if a["classe"] == cl}:

@@ -15,7 +15,7 @@ from ..security import admin_user, current_user
 from ..v2 import cerebro as B
 from ..v2 import ciclo as K
 from ..v2 import compras as C
-from ..v2 import conversa, diario, empresa, erros, escola, guarda, ia
+from ..v2 import conselho, conversa, diario, empresa, erros, escola, guarda, ia
 from ..v2 import dados as D
 from ..v2 import leitura as L
 from ..v2 import noticias as Q
@@ -78,7 +78,7 @@ def _frescura() -> dict:
 
 def _leve(x: dict) -> dict:
     f0 = next((c for c in x["condicoes"] if not c["ok"]), None)
-    return {"contra": bool(x.get("contra")), **{k: x[k] for k in ("sym", "nome", "tipo", "decisao", "nota", "preco", "dia", "semana", "mes", "setor", "faisca")},
+    return {"contra": bool(x.get("contra")), "forte": bool(x.get("forte")), "acerto": x.get("acerto"), **{k: x[k] for k in ("sym", "nome", "tipo", "decisao", "nota", "preco", "dia", "semana", "mes", "setor", "faisca")},
             "alvo_pct": x["plano"]["alvo_pct"], "alvo": x["plano"]["alvo"], "ganhou": x["prova"]["ganhou"], "falta": f0["nome"] if f0 else None,
             "gatilho": (x["gatilho"] or {}).get("texto"), "ordem": x.get("ordem"), "certas": sum(c["ok"] for c in x["condicoes"]), "total": len(x["condicoes"])}
 
@@ -248,6 +248,13 @@ def compra_apaga(origem: str, i: str, user: User = Depends(current_user), db: Se
     if not re.fullmatch(ORIGEM, origem):
         raise HTTPException(404, "Não encontrei essa compra.")
     return _mexe(db, lambda: C.apaga(db, user.id, origem, i))
+
+
+@router.get("/conselho")
+async def conselho_(user: User = Depends(current_user)):
+    """Os especialistas: quanto pesa cada um, quem tem acertado e o que se aprendeu nos últimos dias."""
+    await _estado()
+    return ok(conselho.vista())
 
 
 @router.get("/escola")

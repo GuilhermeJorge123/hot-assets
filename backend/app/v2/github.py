@@ -20,7 +20,7 @@ from sqlalchemy.orm import Session
 
 from ..services import alerts
 from ..services.prices import get_state, set_state
-from . import caixa, cerebro, diario, push, segundo, vigias
+from . import caixa, cerebro, conselho, diario, push, segundo, vigias
 
 log = logging.getLogger(__name__)
 API = "https://api.github.com"
@@ -227,6 +227,9 @@ async def passo(db: Session) -> dict:
                 r = await c.get(st["pagina"] + "dados/diario_bruto.json", params={"t": int(agora.timestamp())})
                 if r.status_code == 200 and len(r.content) < 500_000:
                     diario.juntar(r.json())
+                r = await c.get(st["pagina"] + "dados/conselho_bruto.json", params={"t": int(agora.timestamp())})
+                if r.status_code == 200 and len(r.content) < 3_000_000:
+                    conselho.adota(r.json())  # quem está sempre ligado é quem vê mais casos
         except (httpx.HTTPError, ValueError, KeyError, TypeError):
             pass
     tk = _token()
