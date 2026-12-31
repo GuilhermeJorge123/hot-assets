@@ -253,6 +253,7 @@ def check(s: Session, so: str | None = None) -> dict:
                     continue
                 if top["decisao"] == "comprar" and not certo(top):
                     continue  # a oscilação ou o preço ainda não estão confirmados: fica para a próxima volta
+                risco = "Compra arriscada: o mercado da cripto está contra. " if top.get("contra") else ""
                 novo = top["sym"] if top["decisao"] == "comprar" else ""
                 prev = (st.get("top2") or {}).get(typ)
                 if novo == prev:
@@ -263,9 +264,9 @@ def check(s: Session, so: str | None = None) -> dict:
                 if prev is None:  # ao ligar, diz logo o que há para comprar
                     st.setdefault("top2", {})[typ] = novo
                     if novo:
-                        manda(f"Para comprar agora em {label}: {top['nome']}", f"Nota {top['nota']}. {_alvo_hoje(top)}", 4, "bell", f"compra:{lx.date()}:{novo}", f"/analisar/{novo}")
+                        manda(f"Para comprar agora em {label}: {top['nome']}", f"{risco}Nota {top['nota']}. {_alvo_hoje(top)}", 4, "bell", f"compra:{lx.date()}:{novo}", f"/analisar/{novo}")
                     continue
-                if not novo or manda(f"Compra n.º 1 em {label}: {top['nome']}", f"Nota {top['nota']}. {_alvo_hoje(top)} Abre a app para veres porquê.", 4, "bell", f"compra:{lx.date()}:{novo}", f"/analisar/{novo}"):
+                if not novo or manda(f"Compra n.º 1 em {label}: {top['nome']}", f"{risco}Nota {top['nota']}. {_alvo_hoje(top)} Abre a app para veres porquê.", 4, "bell", f"compra:{lx.date()}:{novo}", f"/analisar/{novo}"):
                     st.setdefault("top2", {})[typ] = novo
             # sem nenhuma ação em compra, a meio do dia: que ordem deixar antes de a bolsa americana abrir
             od = next((x for x in lista if x.get("ordem") and certo(x)), None)

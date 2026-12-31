@@ -40,6 +40,7 @@ def carregar() -> None:
         B.preparar(ESTADO["clima"], ESTADO["temas"], Q.indice(), ESTADO["ctx"]["resultados"])
         B.CONTEXTO["rank_vol"] = ESTADO["ctx"]["rank_vol"]
         B.CONTEXTO["compras"] = ESTADO["ctx"].get("compras") or {}
+        B.CONTEXTO["contra"] = ESTADO["ctx"].get("contra")
 
 
 def decidir() -> dict:
@@ -54,7 +55,8 @@ def decidir() -> dict:
         ag = M.agenda(s, macro)
         nn = get_state(s, "last_news_update").get("at")
     B.preparar(cl, tms, nts, res)
-    lista = B.ordenar([x for x in (B.avaliar(y) for y in [*D.UNIVERSO, *D.ETFS, *D.CRIPTO]) if x])
+    antes_c, B.CONTEXTO["contra"] = B.CONTEXTO.get("contra"), None
+    lista = B.escolhe_contra(B.ordenar([x for x in (B.avaliar(y) for y in [*D.UNIVERSO, *D.ETFS, *D.CRIPTO]) if x]), antes_c)
     acoes = [x for x in lista if x["tipo"] != "crypto"]
     cripto = [x for x in lista if x["tipo"] == "crypto"]
     antes = {x["sym"]: x for x in ESTADO.get("lista") or []}
@@ -65,7 +67,7 @@ def decidir() -> dict:
             "acao": B.analise(acoes[0]["sym"], None, acoes) if acoes else None, "cripto": B.analise(cripto[0]["sym"], None, cripto) if cripto else None,
             "bolsa_aberta": is_us_market_open(utcnow()),
             "contas": Q.contas(),
-            "ctx": {"resultados": res, "rank_vol": B.CONTEXTO["rank_vol"], "compras": B.CONTEXTO["compras"]}}
+            "ctx": {"resultados": res, "rank_vol": B.CONTEXTO["rank_vol"], "compras": B.CONTEXTO["compras"], "contra": B.CONTEXTO.get("contra")}}
     ESTADO.clear()
     ESTADO.update(novo)
     D.gravar("estado.json", ESTADO)

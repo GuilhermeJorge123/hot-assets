@@ -80,6 +80,8 @@ def contar(a: dict, noticias: str, mundo: str, tms: list[dict], outros: list[dic
     # 1. a ideia, numa frase que se possa repetir a outra pessoa
     if buy and a["panico"]:
         por("ideia", "A ideia", f"Há medo na bolsa e quase tudo caiu ao mesmo tempo, incluindo empresas que continuam bem. {n} é uma delas: caiu com as outras, mas não perdeu a subida de fundo. É nestes dias de susto que se compra bom por menos.", True)
+    elif a.get("contra"):
+        por("ideia", "A ideia", f"{n} é a moeda mais forte do momento" + (", mesmo com a Bitcoin sem força" if not any(z["nome"].startswith("Bitcoin") and z["ok"] for z in a["condicoes"]) else "") + f". O mercado não ajuda, por isso é uma compra arriscada, para um lucro pequeno: {T.pc(a['plano']['alvo_pct'])} e sai-se.", True)
     elif buy and cr:
         por("ideia", "A ideia", (f"A Bitcoin está em subida e isso puxa pelo resto do mercado. Entre as moedas que podes comprar, {n} é das que está a responder com mais força." if sym != "BTC" else "A Bitcoin está em subida em quase todos os prazos, e é ela que puxa pelo resto do mercado.") + " Compro força com o vento a favor.", True)
     elif buy and etf:
@@ -105,6 +107,8 @@ def contar(a: dict, noticias: str, mundo: str, tms: list[dict], outros: list[dic
         x = (f"Na última semana desceu {T.pc(-sem, sinal=False)}" if sem < -0.002 else "Recuou nos últimos dias") + (f" e está {T.pc(-topo, sinal=False)} abaixo do ponto mais alto do último mês" if topo < -0.005 else "")
         x += f". Mesmo assim, continua {T.pc(dist, sinal=False)} acima do preço médio dos últimos {dias_m} dias: a descida não estragou a subida de fundo. É aqui que prefiro entrar. Nos testes, comprar em qualquer dia, sem esperar por esta pausa, rendeu menos."
         por("momento", "O preço de entrada é bom", x, True)
+    elif a.get("contra"):
+        por("momento", "O mercado está contra", "Estas condições falham hoje: " + "; ".join((z["nome"] if z["nome"].startswith("Bitcoin") else z["nome"][:1].lower() + z["nome"][1:]) for z in falta) + ". Numa compra normal, isto chegava para eu dizer não. Aqui escolho a melhor que há, com menos ambição.", False)
     elif buy:
         por("momento", "O momento é este", f"Está {T.pc(dist, sinal=False)} acima do preço médio dos últimos {dias_m} dias, por isso a subida está viva. " + (f"Está a {T.pc(-topo, sinal=False)} do ponto mais alto do último mês." if topo < -0.005 else "Está no ponto mais alto do último mês, sinal de que há quem queira comprar mesmo a este preço.") + " Enquanto se mantiver acima dessa média, a ideia continua de pé.", True)
     else:
@@ -153,7 +157,7 @@ def contar(a: dict, noticias: str, mundo: str, tms: list[dict], outros: list[dic
         p = min(a["partes"], key=lambda z: z["valor"])
         por("contra", "O que me deixa de pé atrás", f"O ponto mais fraco é {FRACO.get(p['nome'], p['nome'].lower())}. E nenhuma regra acerta sempre: em 100 compras iguais a esta no passado, " + (f"{a['prova']['ganhou']} chegaram ao preço de venda no primeiro mês e {100 - a['prova']['ganhou']} não. Como só vendes com lucro, nessas ficas à espera, às vezes muitos meses." if cr else f"{a['prova']['ganhou']} deram lucro e {100 - a['prova']['ganhou']} deram prejuízo. Por isso há um preço para sair se a ideia falhar."), False)
         por("conclusao", "A minha conclusão", (f"Entre tudo o que comparei, {n} é a compra que mais me convence hoje{' na cripto' if cr else ' na bolsa'}" if lugar == 1 else f"{n} é uma boa compra, embora haja outra à frente") + ". " +
-            ("Tem a Bitcoin a ajudar, está em subida e é das mais fortes." if cr else "Tem o preço em saldo dentro de uma subida e passou em todas as perguntas.") + " Não é uma certeza: é a que tem mais a favor e menos contra.", True)
+            ("Só entra quem aceita o risco: usa uma parte pequena do dinheiro e guarda o resto para as compras seguintes." if a.get("contra") else "Tem a Bitcoin a ajudar, está em subida e é das mais fortes." if cr else "Tem o preço em saldo dentro de uma subida e passou em todas as perguntas.") + " Não é uma certeza: é a que tem mais a favor e menos contra.", True)
     elif a.get("ordem"):
         o = a["ordem"]
         por("conclusao", "A minha conclusão", f"Só lhe falta o preço. Em vez de ficares a olhar, deixa uma ordem de compra a {T.num(o['preco'])} dólares: em 100 dias parecidos, o preço chegou lá em {o['chance']}. Se não chegar, não compras e não perdes nada. Se chegar, compras mais barato do que agora, e nos testes essas compras deram tanto lucro como as outras.", None)

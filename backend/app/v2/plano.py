@@ -15,7 +15,7 @@ MIN_PARTE = 50  # menos do que isto por compra não vale a pena dividir
 
 def opcoes(a: dict) -> list[dict]:
     """Para cada percentagem de venda, o que aconteceu no passado a compras iguais em ativos que mexem parecido."""
-    return B.parecidas(a["tipo"], a["atr"])
+    return B.parecidas(a["tipo"], a["atr"], bool(a.get("contra")))
 
 
 def _linha(a: dict, euros: float, pct: float | None) -> dict:
@@ -30,10 +30,21 @@ def _linha(a: dict, euros: float, pct: float | None) -> dict:
     rec = abs(alvo - pl["alvo_pct"]) < 0.004 or not perto  # a percentagem recomendada usa os números da análise
     dias, chance = (a["prova"]["dias"], a["prova"]["ganhou"]) if rec else (perto["dias"], perto["ganhou"])
     return {"sym": a["sym"], "nome": a["nome"], "tipo": a["tipo"], "nota": a["nota"], "decisao": a["decisao"], "agora": a["preco"], "entrada": base, "euros": round(euros, 2), "quantidade": euros * (D.eurusd() or 1) / base,
-            "alvo_pct": alvo, "alvo": base * (1 + alvo), "ganho": round(euros * (alvo - custo), 2), "limite_pct": limite, "limite": base * (1 + limite), "perda": round(euros * (limite - custo), 2), "movel": cr, "so_lucro": cr,
+            "alvo_pct": alvo, "alvo": base * (1 + alvo), "ganho": round(euros * (alvo - custo), 2), "limite_pct": limite, "limite": base * (1 + limite), "perda": round(euros * (limite - custo), 2), "movel": cr, "so_lucro": cr, "contra": bool(a.get("contra")), "espera": {k: abs(B.espera(bool(a.get("contra")))[k]) for k in ("dias30", "dias180", "presas")} if cr else None,
             "chance": chance, "dias": dias, "previsto": D.sessoes(date.today().isoformat(), max(1, round(dias)), cr), "ate": pl["ate"],
             "opcoes": [{**o, "ganho": round(euros * (o["alvo"] - custo), 2)} for o in op], "recomendado": pl["alvo_pct"], "atr": a["atr"],
             "falta": [c["nome"] for c in a["condicoes"] if not c["ok"]], "gatilho": (a["gatilho"] or {}).get("texto"), "onde": "Revolut X" if cr else "Trading 212", "custo": round(euros * custo, 2), "ordem": a.get("ordem")}
+
+
+def longo() -> list[dict]:
+    """Para meses ou anos não se escolhe a mais forte da semana: nos testes, isso perdeu. O que resultou foi comprar o conjunto e esperar."""
+    from ..services.etfs import ucits_of
+
+    out = []
+    for cl, x in B.PROVAS["longo"].items():
+        eu = ucits_of(x["sym"]) if cl == "stock" else None
+        out.append({"tipo": cl, "sym": x["sym"], "nome": B.nome(x["sym"]) if cl == "crypto" else "Um fundo com as 500 maiores empresas americanas", "comprar": (eu or x["sym"]).split(".")[0], "onde": "Revolut X" if cl == "crypto" else "Trading 212", "desde": x["desde"], "preco": D.preco(x["sym"]) if cl == "crypto" else None, "prazos": x["prazos"]})
+    return out
 
 
 def fazer(lista: list[dict], valor: float, onde: str = "tudo", partes: int = 1, pct: float | None = None, sym: str | None = None) -> dict:
@@ -53,4 +64,4 @@ def fazer(lista: list[dict], valor: float, onde: str = "tudo", partes: int = 1, 
     cl = "crypto" if (esc or v) and (esc or v)[0]["tipo"] == "crypto" else "stock"
     d = B.PROVAS["dividir"][cl]
     return {"valor": valor, "onde": onde, "partes": partes, "cabem": cabem, "compras": linhas, "sobra": round(valor - parte * len(linhas), 2) if linhas else valor, "ha": len(compras), "perto": perto,
-            "ganho": round(sum(x["ganho"] for x in linhas), 2), "perda": round(sum(x["perda"] for x in linhas), 2), "dividir": {k: d[k]["queda"] for k in ("1", "2", "3", "5")}, "modo": B.modo()}
+            "ganho": round(sum(x["ganho"] for x in linhas), 2), "perda": round(sum(x["perda"] for x in linhas), 2), "dividir": {k: d[k]["queda"] for k in ("1", "2", "3", "5")}, "modo": B.modo(), "longo": longo()}

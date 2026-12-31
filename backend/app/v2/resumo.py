@@ -40,6 +40,8 @@ def bolsa(agora: datetime) -> tuple[str, str]:
 def _compra(x: dict | None, k: str, onde: str) -> str:
     if not x:
         return f"{onde}, ainda não tenho dados."
+    if x.get("contra"):
+        return f"{onde}, a mais forte do momento é [[{k}|{x['nome']}]], com nota {x['nota']}. É uma compra arriscada. Compras perto de {T.num(x['preco'])} $ e vendes tudo a {T.num(x['plano']['alvo'])} $."
     if x["decisao"] == "comprar":
         return f"{onde}, a melhor compra é [[{k}|{x['nome']}]], com nota {x['nota']}. Compras perto de {T.num(x['preco'])} $ e vendes tudo a {T.num(x['plano']['alvo'])} $."
     if x.get("ordem"):

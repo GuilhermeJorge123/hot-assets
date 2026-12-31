@@ -78,7 +78,7 @@ def _frescura() -> dict:
 
 def _leve(x: dict) -> dict:
     f0 = next((c for c in x["condicoes"] if not c["ok"]), None)
-    return {**{k: x[k] for k in ("sym", "nome", "tipo", "decisao", "nota", "preco", "dia", "semana", "mes", "setor", "faisca")},
+    return {"contra": bool(x.get("contra")), **{k: x[k] for k in ("sym", "nome", "tipo", "decisao", "nota", "preco", "dia", "semana", "mes", "setor", "faisca")},
             "alvo_pct": x["plano"]["alvo_pct"], "alvo": x["plano"]["alvo"], "ganhou": x["prova"]["ganhou"], "falta": f0["nome"] if f0 else None,
             "gatilho": (x["gatilho"] or {}).get("texto"), "ordem": x.get("ordem"), "certas": sum(c["ok"] for c in x["condicoes"]), "total": len(x["condicoes"])}
 
@@ -113,7 +113,7 @@ async def agora(user: User = Depends(current_user), db: Session = Depends(get_db
     ac = [x for x in lst if x["tipo"] != "crypto"]
     cr = [x for x in lst if x["tipo"] == "crypto"]
     return ok({"pronto": True, "frescura": _frescura(), "clima": {k: v for k, v in e["clima"].items() if k != "motores"}, "acao": e["acao"], "cripto": e["cripto"],
-               "acoes": [_leve(x) for x in ac[:10]], "criptos": [_leve(x) for x in cr[:10]], "compras": {"acoes": sum(x["decisao"] == "comprar" for x in ac), "cripto": sum(x["decisao"] == "comprar" for x in cr)},
+               "acoes": [_leve(x) for x in ac[:10]], "criptos": [_leve(x) for x in cr[:10]], "compras": {"acoes": sum(x["decisao"] == "comprar" for x in ac), "cripto": sum(x["decisao"] == "comprar" and not x.get("contra") for x in cr)},
                "vistos": {"acoes": len(ac), "cripto": len(cr)}, "agir": [i for i in g["itens"] if i["tom"] != "neutral"][:4], "tens": len(g["itens"]),
                "registo": e["registo"][::-1][:8], "temas": e["temas"][:4], "eurusd": D.eurusd(), "diario": diario.resumo(), "contas": e.get("contas"),
                "palco": {k: _palco(e[k]) for k in ("acao", "cripto") if e[k]}, "europa": _europa(db, e["acao"]["sym"], e["acao"]["tipo"]) if e["acao"] else None})

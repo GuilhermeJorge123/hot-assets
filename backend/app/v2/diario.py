@@ -136,11 +136,11 @@ def _bruto(f: float, dist: float, mom: float) -> float:
 
 
 # ------------------------------------------------------------------ apostas
-def _aposta(classe: str, sym: str, dia: str, origem: str, decisao: str, nota: int, preco: float, atr: float, m50: float, porque: str | None = None) -> dict:
+def _aposta(classe: str, sym: str, dia: str, origem: str, decisao: str, nota: int, preco: float, atr: float, m50: float, porque: str | None = None, pct: float | None = None) -> dict:
     p = B.plano(D.tipo(sym))
     lim = min(m50, preco * 0.995) if classe == "crypto" else preco * (1 - p["limite"] * atr)
     a = {"id": "", "dia": dia, "classe": classe, "sym": sym, "nome": B.nome(sym), "origem": origem, "decisao": decisao, "nota": nota, "entrada": preco,
-            "em": D.agora() if origem == "vivo" else None, "alvo": preco * (1 + B.lucro_alvo(p, atr)), "limite": lim, "ate": D.sessoes(dia, p["dias"] if decisao == "comprar" else 14, classe == "crypto"),
+            "em": D.agora() if origem == "vivo" else None, "alvo": preco * (1 + (pct or B.lucro_alvo(p, atr))), "limite": lim, "ate": D.sessoes(dia, p["dias"] if decisao == "comprar" else 14, classe == "crypto"),
             "porque": porque, "aberta": True, "saida": None, "saiu": None, "motivo": None}
     return {**a, "id": _id(a)}
 
@@ -302,7 +302,7 @@ async def passo(lista: list[dict], aberta: bool) -> dict:
             continue
         if x["decisao"] == "comprar":
             if not _tem(m, x["sym"], hoje):
-                _entra(m, _aposta(cl, x["sym"], hoje, "vivo", "comprar", x["nota"], x["preco"], x["atr"], T.media(D.serie(x["sym"]), 50) or x["preco"]))
+                _entra(m, _aposta(cl, x["sym"], hoje, "vivo", "comprar", x["nota"], x["preco"], x["atr"], T.media(D.serie(x["sym"]), 50) or x["preco"], pct=x["plano"]["alvo_pct"] if x.get("contra") else None))
                 novas += 1
             continue
         if cedo or hoje in {a["dia"] for a in m["apostas"] if a["classe"] == cl}:

@@ -253,11 +253,11 @@ def _dias_(n: float) -> str:
 
 
 def _sim(x: dict) -> str:
-    return {"comprar": "Sim", "esperar": "Ainda não", "evitar": "Não"}[x["decisao"]]
+    return "Sim, mas é arriscada" if x.get("contra") else {"comprar": "Sim", "esperar": "Ainda não", "evitar": "Não"}[x["decisao"]]
 
 
 def _estado(x: dict) -> str:
-    return {"comprar": "é compra", "esperar": "é para esperar", "evitar": "é para evitar"}[x["decisao"]]
+    return "é compra, mas arriscada" if x.get("contra") else {"comprar": "é compra", "esperar": "é para esperar", "evitar": "é para evitar"}[x["decisao"]]
 
 
 def _porque(a: dict) -> dict:
@@ -266,14 +266,14 @@ def _porque(a: dict) -> dict:
 
 
 def _condicoes(a: dict) -> dict:
-    return {"tipo": "condicoes", "t": "As condições para comprar", "x": "Só digo Comprar quando passam todas.", "itens": [{"nome": c["nome"], "ok": c["ok"], "txt": _cap(c["texto"]) + "."} for c in a["condicoes"]]}
+    return {"tipo": "condicoes", "t": "As condições para comprar", "x": "É a mais forte do momento, mas não passa em todas: por isso é uma compra arriscada." if a.get("contra") else "Só digo Comprar quando passam todas. Na cripto, se nenhuma passar, escolho a mais forte e aviso que é arriscada.", "itens": [{"nome": c["nome"], "ok": c["ok"], "txt": _cap(c["texto"]) + "."} for c in a["condicoes"]]}
 
 
 def _plano(a: dict) -> dict:
     p = a["plano"]
     if p.get("so_lucro"):
         base = [("Vender a", num(p["alvo"]) + " $", pc(p["alvo_pct"]), "pos"), ("Se cair", "Esperas", "só vendes com lucro", None), ("Chegaram à venda", f"{a['prova']['ganhou']} em 100", "no primeiro mês, em compras parecidas"),
-                ("Presas mais de 6 meses", f"{100 - B.ESPERA['dias180']} em 100", "é o risco de não vender a perder", "neg")]
+                ("Presas mais de 6 meses", f"{100 - B.espera(bool(a.get('contra')))['dias180']} em 100", "é o risco de não vender a perder", "neg")]
     else:
         base = [("Vender a", num(p["alvo"]) + " $", pc(p["alvo_pct"]), "pos"), ("Sair se cair até", num(p["limite"]) + " $", pc(p["limite_pct"]), "neg"), ("Acabaram com lucro", f"{a['prova']['ganhou']} em 100", "compras parecidas do passado"),
                 ("Demora típica", _dias_(a['prova']['dias']), "quando corre bem")]
