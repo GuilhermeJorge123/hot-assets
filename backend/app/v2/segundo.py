@@ -157,12 +157,17 @@ def do_mercado(origem: str) -> dict | None:
             niveis.append({"nota": z["nota"], "cl": cl, "m": f"compra:{{dia}}:{a['sym']}", "s": a["sym"], "d": z["d"], "p": z["p"], "ref": a["preco"], "ate": fim, "compra": True, "ka": 1 + pl["alvo_pct"], "kl": 1 + pl["limite_pct"],
                            **({"piso": z["ate"]} if z["d"] < 0 else {}), "t": f"Compra n.º 1 em {rot}: {a['nome']}", "x": tx, "u": f"/analisar/{a['sym']}", "prio": 5})
     niveis.sort(key=lambda n: -n["nota"])
+    from . import diario
+
+    for h in diario.niveis():  # a hora de vender os Hot Assets que a app aconselhou, ao segundo
+        if h["sym"] in D.CRIPTO or h["sym"] in D.FECHOS:
+            niveis.append({"m": h["m"], "s": h["sym"], "d": h["d"], "p": h["p"], "ref": D.preco(h["sym"]), "ate": fim, "hot": True, "t": h["t"], "x": h["x"], "u": f"/analisar/{h['sym']}", "prio": 5})
     vb = B.CONTEXTO.get("voto_btc") or {}
     if vb.get("limiar") and D.preco("BTC"):  # a Bitcoin passar este preço muda a decisão de todas as moedas: a análise corre logo
         p, l_ = D.preco("BTC"), vb["limiar"]
         niveis.append({"m": f"acorda:{{dia}}:{l_:.0f}", "s": "BTC", "d": 1 if p < l_ else -1, "p": l_, "ref": p, "ate": fim, "analise": True, "t": "", "x": ""})
     com = {n["s"] for n in niveis}
-    frente = sorted((x["sym"] for x in ac[:FRENTE]), key=lambda s: s not in com)[:35]
+    frente = sorted(dict.fromkeys([*(x["sym"] for x in ac[:FRENTE]), *(s for s in com if s not in D.CRIPTO)]), key=lambda s: s not in com)[:35]
     return {"em": int(time.time() * 1000), "origem": origem, "cripto": _pares(D.CRIPTO), "acoes": frente, "sessoes": sessoes(), "niveis": niveis}
 
 

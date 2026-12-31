@@ -20,7 +20,7 @@ from pathlib import Path
 
 log = logging.getLogger("vigia")
 PAGINA, AVISOS = "pagina@vigia.local", "avisos@vigia.local"
-ROTAS = ["/api/v2/estado", "/api/v2/agora", "/api/v2/mapa", "/api/v2/diario", "/api/v2/lista?tipo=stock", "/api/v2/lista?tipo=crypto", "/api/v2/lista?tipo=etf", "/api/v2/noticias", "/api/v2/mercado", "/api/v2/provas", "/api/v2/erros", "/api/v2/preferencias", "/api/brands"]
+ROTAS = ["/api/v2/estado", "/api/v2/agora", "/api/v2/mapa", "/api/v2/diario", "/api/v2/lista?tipo=stock", "/api/v2/lista?tipo=crypto", "/api/v2/lista?tipo=etf", "/api/v2/noticias", "/api/v2/mercado", "/api/v2/provas", "/api/v2/erros", "/api/v2/escola", "/api/v2/preferencias", "/api/brands"]
 VALOR = 1000
 
 

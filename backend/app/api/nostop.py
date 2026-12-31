@@ -159,7 +159,7 @@ def _v2(tem: set[str], a: dict, amount: float) -> dict | None:
     b = buys[0]
     alvo = f"Vende tudo a {tec.num(b['plano']['alvo'])} USDC ({tec.pc(b['plano']['alvo_pct'])})"
     if b.get("contra"):
-        alvo += ". É uma compra arriscada: nenhuma moeda passa hoje em tudo, e esta é a mais forte"
+        alvo += ". É uma compra arriscada: nenhuma moeda passa hoje em tudo, e esta é a melhor do momento"
     if a["usdc_in"] <= 0:
         eu = D.eurusd()
         return {"best": best, "next": {"action": "deposit", "symbol": b["sym"], "target_pct": best[0]["target_pct"], "price_eur": b["preco"] / eu,

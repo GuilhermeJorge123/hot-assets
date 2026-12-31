@@ -14,7 +14,7 @@ from ..services.prices import get_state, set_state
 from . import cerebro as B
 from . import dados as D
 from . import leitura as L
-from . import diario, voz
+from . import diario, escola, voz
 from . import empresa, valor
 from . import confere
 from . import mundo as M
@@ -72,6 +72,13 @@ def decidir() -> dict:
     ESTADO.update(novo)
     D.gravar("estado.json", ESTADO)
     return novo
+
+
+def _trocou() -> None:
+    m = escola.ler()
+    x = m["trocas"][-1] if m["trocas"] else None
+    if x and x["dia"] == m["vista"]:
+        ESTADO["registo"] = [*(ESTADO.get("registo") or []), {"em": D.agora(), "sym": None, "tipo": "crypto", "tom": 1, "texto": escola.frase(x)}]
 
 
 def _registo(antes: dict, lista: list[dict], acoes: list, cripto: list, tms: list) -> list[dict]:
@@ -182,6 +189,11 @@ async def precos(forca: bool = False) -> dict:
             asyncio.create_task(empresa.passo())  # em paralelo: não atrasa a decisão
         if D.fase() or D.META.get("fora"):  # antes da abertura e depois do fecho: as que tens, as que marcaste e as que estão à frente
             await D.fora_de_horas(_interessam(28))
+        try:
+            if await asyncio.to_thread(escola.rever):  # uma vez por semana: a maneira de escolher a cripto do momento ainda é a melhor?
+                _trocou()
+        except Exception:  # noqa: BLE001 — aprender nunca pode travar a análise
+            log.exception("v2: escola")
         PASSO.update(texto="A comparar todas e a decidir", n=4)
         await asyncio.to_thread(decidir)
         # velas completas das que estão à frente: medem a oscilação que define o preço de venda

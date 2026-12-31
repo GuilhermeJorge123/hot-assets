@@ -2,6 +2,7 @@
 
 As regras vêm de testes ao passado (2012–2026 nas ações, 2018–2026 na cripto) e estão resumidas em provas.json:
 - Cripto: só compensou comprar com a Bitcoin em subida (3 dos 4 sinais) e a moeda acima da média de 50 dias, preferindo as mais fortes.
+  Quando nenhuma passa, escolhe-se na mesma a melhor do momento, marcada como arriscada, pela regra que a `escola` revê todas as semanas.
 - Ações: compensou comprar as mais fortes do último ano quando fazem uma pausa curta, sem esperar por confirmação da bolsa.
 - As notícias e as datas de resultados travam compras (prudência); não foram testadas no passado e por isso nunca forçam uma compra.
 
@@ -14,6 +15,7 @@ import re
 from datetime import date
 
 from . import dados as D
+from . import escola
 from . import leitura as L
 from . import tec as T
 
@@ -59,7 +61,7 @@ def parecidas(tp: str, atr: float, contra: bool = False) -> list[dict]:
     if tp == "etf":
         return []
     if contra:
-        return PCT["contra"]
+        return PCT["contra"][escola.regra()]
     v = PCT["crypto" if tp == "crypto" else "stock"]
     return next((x for x in v if atr <= x["ate"]), v[-1])["linhas"]
 
@@ -72,28 +74,31 @@ def so_lucro(sym_ou_tipo: str) -> bool:
 ESPERA = PROVAS["nunca"]["crypto"]["rec"]  # o que aconteceu a essa regra desde meados de 2022, os anos mais difíceis
 
 
-CONTRA = PROVAS["contra"]  # a mais forte do momento, comprada quando nenhuma moeda passa na regra normal, e vendida a +3%
-CONTRA_PCT = 0.03
+CONTRA_PCT = escola.ALVO  # quando nenhuma moeda passa na regra normal, compra-se a melhor do momento e vende-se a +3%
+
+
+def contra_() -> dict:
+    """O que aconteceu, desde 2018, à regra que hoje escolhe a cripto do momento (a app troca-a quando outra passa a fazer melhor)."""
+    return PROVAS["contra"][escola.regra()]
 
 
 def espera(contra: bool) -> dict:
-    return CONTRA if contra else ESPERA
+    return contra_() if contra else ESPERA
 
 
 def escolhe_contra(lista: list[dict], antes: dict | None = None) -> list[dict]:
-    """Ele quer ter sempre a melhor cripto do momento, com o mercado bom ou mau. Quando nenhuma passa na regra normal, escolhe-se a mais forte:
-    metade pela força a 30 dias, metade pela distância à média de 20 dias. Fica marcada como arriscada. No mesmo dia só muda se deixar de estar entre as 5 da frente."""
+    """Ele quer ter sempre a melhor cripto do momento, com o mercado bom ou mau. Quando nenhuma passa na regra normal, escolhe-se a melhor
+    pela regra em vigor na `escola`. Fica marcada como arriscada. No mesmo dia só muda se deixar de estar entre as 5 da frente."""
     CONTEXTO["contra"] = None
     cr = [x for x in lista if x["tipo"] == "crypto"]
     if not cr or any(x["decisao"] == "comprar" for x in cr):
         return lista
-    perto = T.percentis({x["sym"]: x["preco"] / (T.media(D.serie(x["sym"]), 20) or x["preco"]) for x in cr})
-    ordem = [x["sym"] for x in sorted(cr, key=lambda x: -(x["forca"] + perto[x["sym"]]))]
-    hoje = date.today().isoformat()
-    if antes and antes.get("dia") == hoje and antes.get("sym") in ordem[:5]:
+    ordem = escola.ordem([x["sym"] for x in cr])
+    hoje, rg = date.today().isoformat(), escola.regra()
+    if antes and antes.get("dia") == hoje and antes.get("regra") == rg and antes.get("sym") in ordem[:5]:
         ordem.insert(0, ordem.pop(ordem.index(antes["sym"])))
     for s in ordem:
-        CONTEXTO["contra"] = {"sym": s, "dia": hoje}
+        CONTEXTO["contra"] = {"sym": s, "dia": hoje, "regra": rg}
         x = avaliar(s)
         if x and x["decisao"] == "comprar":  # preços velhos ou uma má notícia grave continuam a travar
             return ordenar([x if y["sym"] == s else y for y in lista])
@@ -288,7 +293,7 @@ def avaliar(sym: str, nt: dict | None = None, c: list[float] | None = None) -> d
         limite = p * (1 - 2.5 * atr)
     pv = PROVA_ETF if tp == "etf" else prova(tp)["fear" if pan else "sig"]
     if contra:
-        pv = CONTRA
+        pv = contra_()
     pare = parecidas(tp, atr) if not contra and modo() == "certo" and not pan else []
     if pare:  # só com as que mexem parecido: o mesmo número em todos os ecrãs
         z = min(pare, key=lambda o: abs(o["alvo"] - (alvo / p - 1)))
@@ -297,7 +302,7 @@ def avaliar(sym: str, nt: dict | None = None, c: list[float] | None = None) -> d
     nota = 55 + round(14 * ordem["chance"] / 82) if ordem else round(lo + (54 - lo if dec == "esperar" else hi - lo) * bruto / 100)
     if ordem:  # as contas da ordem fazem-se com o preço dela, não com o de agora
         ordem["alvo"], ordem["limite"] = ordem["preco"] * alvo / p, ordem["preco"] * limite / p
-    return {"sym": sym, "nome": nome(sym), "tipo": tp, "decisao": dec, "contra": contra, "nota": nota, "ordem": ordem, "bruto": round(bruto, 1),
+    return {"sym": sym, "nome": nome(sym), "tipo": tp, "decisao": dec, "contra": contra, "escolha": {"id": escola.regra(), "curta": escola.REGRAS[escola.regra()]["curta"], "porque": escola.porque(sym), "trinta": pv["dias30"], "presas": 100 - pv["dias180"]} if contra else None, "nota": nota, "ordem": ordem, "bruto": round(bruto, 1),
             "preco": p, "dia": T.ret(c, 1), "semana": T.ret(c, 5 if not cr else 7), "mes": T.ret(c, 21 if not cr else 30), "ano": T.ret(c, 251 if not cr else 365),
             "atr": round(atr, 5), "atr_certo": atr_ok, "condicoes": conds, "gatilho": gat, "panico": pan, "forca": f, "setor": setor_pt((D.UNIVERSO.get(sym) or {}).get("s")) if tp == "stock" else None,
             "setor_id": (D.UNIVERSO.get(sym) or {}).get("s"), "partes": [{"nome": a, "valor": round(v), "peso": round(w * 100), "texto": t} for a, v, w, t in partes],
@@ -353,7 +358,7 @@ def analise(sym: str, arts: list | None = None, outros: list[dict] | None = None
     if dec == "comprar":
         if a["contra"]:
             vb = CONTEXTO.get("voto_btc") or {"n": 0}
-            pq.append(f"É a moeda mais forte do momento: bate {min(99, round(a['forca']))}% das outras nos últimos 30 dias, já a descontar a agitação. É uma compra arriscada, porque " +
+            pq.append(f"É a melhor cripto do momento: {a['escolha']['porque']}. É uma compra arriscada, porque " +
                       (f"a Bitcoin só tem {vb['n']} de 4 sinais de subida." if not vb.get("favor") else "nenhuma moeda passa hoje em todas as condições."))
             pq.append("Por isso peço pouco: vende-se tudo com um lucro pequeno, sem esperar por mais.")
         elif cr:
@@ -410,13 +415,13 @@ def analise(sym: str, arts: list | None = None, outros: list[dict] | None = None
         e_ = espera(a["contra"])
         riscos.append(f"{100 - e_['dias180']} em 100 ficaram presas mais de seis meses. " + (f"Nessa altura perdiam {abs(e_['presas'])}% em média." if a["contra"] else f"As que nunca chegaram ao preço de venda perdem hoje {abs(e_['presas'])}% em média."))
         if a["contra"]:
-            k = CONTRA["carteira"]
-            riscos.insert(0, f"Comprar sempre assim, dividido por {k['partes']} moedas, perdeu perto de {abs(k['ano'])}% por ano desde abril de 2022, com uma queda de {abs(k['queda'])}% pelo caminho. Tudo numa só correu pior. As muitas vendas pequenas não pagaram as poucas moedas que afundaram.")
+            k = contra_()["carteira"]
+            riscos.insert(0, f"Comprar sempre assim, dividido por {k['partes']} moedas e a vender só com lucro, {'rendeu' if k['ano'] > 0 else 'perdeu'} perto de {abs(k['ano'])}% por ano desde abril de 2022, com uma queda de {abs(k['queda'])}% pelo caminho." + (" Tudo numa só correu pior." if k["uma"] < k["ano"] else ""))
     elif dec == "comprar" and -pl["limite_pct"] > 1.5 * pl["alvo_pct"]:
         k = round(-(pl["limite_pct"] - pl["custo"] / 100) / (pl["alvo_pct"] - pl["custo"] / 100))
         riscos.append(f"O lucro é pequeno de propósito, para acertar mais vezes. Em troca, uma venda no limite apaga o ganho de {k} que corram bem.")
     if cr:
-        riscos.append("Se a Bitcoin virar, esta moeda cai com ela, e normalmente mais depressa." if sym != "BTC" else "A Bitcoin já caiu mais de 75% duas vezes desde 2017. Por isso não ponhas tudo numa só compra.")
+        riscos.append("Se a Bitcoin cair mais, esta moeda costuma ir atrás." if a["contra"] and sym != "BTC" else "Se a Bitcoin virar, esta moeda cai com ela, e normalmente mais depressa." if sym != "BTC" else "A Bitcoin já caiu mais de 75% duas vezes desde 2017. Por isso não ponhas tudo numa só compra.")
     if not cr and dec == "esperar" and any(c["nome"] == "Preço em saldo" for c in falta):
         riscos.append("Comprar já, sem esperar pela pausa, rendeu menos nos testes: entra-se caro.")
     if not cr and dec == "evitar":
@@ -436,7 +441,7 @@ def analise(sym: str, arts: list | None = None, outros: list[dict] | None = None
 
     # 6. o que muda a decisão
     if a["contra"]:
-        muda = ["Outra moeda passar a ser a mais forte: a partir daí a escolha do dia é essa. Quem já tem esta espera pelo preço de venda.", "Uma moeda passar em todas as condições: essa fica à frente, com menos risco.", "Sair uma má notícia grave confirmada por mais do que uma fonte."]
+        muda = ["Outra moeda passar para a frente: a partir daí a escolha do dia é essa. Quem já tem esta espera pelo preço de venda.", "Uma moeda passar em todas as condições: essa fica à frente, com menos risco.", "Sair uma má notícia grave confirmada por mais do que uma fonte."]
     elif dec == "comprar":
         muda = ([f"A Bitcoin ou {n} perderem a tendência de subida. {n} perde-a se fechar um dia abaixo de {T.num(pl['limite'])}: aí deixa de ser compra, e quem já tem espera pelo preço de venda."] if cr else
                 [f"O preço descer até {T.num(pl['limite'])}: aí a ideia falhou e vende-se.", "O preço subir já hoje: deixa de estar em saldo e a oportunidade passa para outra."]) + ["Sair uma má notícia grave confirmada por mais do que uma fonte."]
@@ -459,8 +464,9 @@ def analise(sym: str, arts: list | None = None, outros: list[dict] | None = None
     passado = (f"Desde 2018, a app encontrou {T.num(pv['n'], 0)} situações com esta mesma regra em moedas que mexem parecido. {pv['ganhou']} em cada 100 chegaram ao preço de venda no primeiro mês, e metade em {round(pv['dias'])} dias ou menos. Desde 2022, {ESPERA['dias180']} em 100 tinham lá chegado ao fim de seis meses. As que nunca chegaram estão a perder {abs(ESPERA['presas'])}% em média: é esse o risco de não vender a perder.") if cr else (f"Desde 2007, a app encontrou {T.num(pv['n'], 0)} situações com esta mesma regra{' em ações que mexem parecido' if pl['modo'] == 'certo' and a['tipo'] != 'etf' and not a['panico'] else ''}. {pv['ganhou']} em cada 100 acabaram com lucro, a média foi {T.pc(pv['media'] / 100, 1)} por compra e "
                f"cada uma demorou perto de {pl['duracao']} dias.")
     if a["contra"]:
-        passado = (f"Desde 2018, com a Bitcoin sem força, testei {T.num(pv['n'], 0)} dias a comprar a moeda mais forte do momento. {CONTRA['dias7']} em cada 100 subiram 3% em sete dias, {CONTRA['dias30']} num mês e {CONTRA['dias180']} em seis meses. "
-                   f"Mas o resultado médio ao fim de um mês foi de {T.pc(CONTRA['ret'] / 100, 1)} por compra: acerta-se muitas vezes, e as poucas que falham caem muito. O teste inclui moedas que quase desapareceram, como a Luna.")
+        pc_ = contra_()
+        passado = (f"Desde 2018, com a Bitcoin sem força, testei {T.num(pv['n'], 0)} dias a comprar {a['escolha']['curta']}. {pc_['dias7']} em cada 100 subiram 3% em sete dias, {pc_['dias30']} num mês e {pc_['dias180']} em seis meses. "
+                   f"Mas o resultado médio ao fim de um mês foi de {T.pc(pc_['ret'] / 100, 1)} por compra: acerta-se muitas vezes, e as poucas que falham caem muito. O teste inclui moedas que quase desapareceram, como a Luna.")
     if a["tipo"] == "stock" and not a["panico"]:
         b = prova("stock")["base"]
         s_ = prova("stock")["sig"]

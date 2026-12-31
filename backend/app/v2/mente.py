@@ -266,7 +266,7 @@ def _porque(a: dict) -> dict:
 
 
 def _condicoes(a: dict) -> dict:
-    return {"tipo": "condicoes", "t": "As condições para comprar", "x": "É a mais forte do momento, mas não passa em todas: por isso é uma compra arriscada." if a.get("contra") else "Só digo Comprar quando passam todas. Na cripto, se nenhuma passar, escolho a mais forte e aviso que é arriscada.", "itens": [{"nome": c["nome"], "ok": c["ok"], "txt": _cap(c["texto"]) + "."} for c in a["condicoes"]]}
+    return {"tipo": "condicoes", "t": "As condições para comprar", "x": "É a melhor do momento, mas não passa em todas: por isso é uma compra arriscada." if a.get("contra") else "Só digo Comprar quando passam todas. Na cripto, se nenhuma passar, escolho a melhor do momento e aviso que é arriscada.", "itens": [{"nome": c["nome"], "ok": c["ok"], "txt": _cap(c["texto"]) + "."} for c in a["condicoes"]]}
 
 
 def _plano(a: dict) -> dict:
@@ -1485,6 +1485,10 @@ async def resumo(p: dict, c: dict) -> dict | None:
 async def erros(p: dict, c: dict) -> dict:
     q = c["erros"]() if c.get("erros") else {"padrao": "Ainda não há vendas para rever.", "perdas": []}
     tx = q["padrao"] + "".join(f"\n\n{x['nome']}: {x['titulo'].lower()}. {x['texto']}" + (f" {x['depois']['texto']}" if x["depois"] else "") for x in q["perdas"][:3])
+    from . import escola
+
+    e = escola.vista()
+    tx += f"\n\nTodas as semanas ponho à prova {len(escola.REGRAS)} maneiras de escolher a cripto do momento, com os últimos dois anos de preços. A que manda agora escolhe {e['curta']}." + (f" {e['trocas'][0]['texto']}" if e["trocas"] else "")
     return resposta("O que falhou", tx, [], [], ["Como está a correr a app?", "O que compro hoje?"])
 
 

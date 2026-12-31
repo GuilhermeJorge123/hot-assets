@@ -250,7 +250,7 @@ export class Vigia extends DurableObject {
     const t = Date.now(), aberta = this.aberta(t);
     for (const n of this.niveis()) { // as compras vêm da melhor nota para a pior
       const x = this.p[n.s], k = `${n.m}|${n.d}|${n.p}`;
-      const vale = x && t - x.t < 90_000 && (this.eCripto(n.s) || aberta) && (!n.ate || t < n.ate) && !(n.compra && this.dono.hot === false)
+      const vale = x && t - x.t < 90_000 && (this.eCripto(n.s) || aberta) && (!n.ate || t < n.ate) && !((n.compra || n.hot) && this.dono.hot === false)
         && !(n.ref && Math.abs(x.p / n.ref - 1) > 0.35) // um salto destes é uma divisão de ações ou um erro da fonte
         && (n.d > 0 ? x.p >= n.p : x.p <= n.p) && !(n.piso && x.p < n.piso);
       if (!vale) { delete this.vistos[k]; continue; }

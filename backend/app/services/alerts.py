@@ -174,7 +174,7 @@ def check(s: Session, so: str | None = None) -> dict:
 
     from ..api.ops import _view
     from ..services import market
-    from ..v2 import cerebro as B2, ciclo, dados as D2, diario, guarda, segundo, tec, vigias
+    from ..v2 import cerebro as B2, ciclo, dados as D2, diario, escola, guarda, segundo, tec, vigias
 
     total, seg = 0, get_state(s, segundo.CHAVE)
     for u in s.scalars(select(User)).all():
@@ -247,6 +247,20 @@ def check(s: Session, so: str | None = None) -> dict:
             if m and manda("O teu resumo da manhã", resumo.curto(m), 3, "sunrise"):
                 st["manha_em"] = lx.date().isoformat()
         if st.get("hot"):
+            for v in diario.saidas():  # a hora de vender o que a app aconselhou, mesmo a quem não registou a compra
+                manda(v["t"], v["x"], 5, "white_check_mark", v["m"], f"/analisar/{v['sym']}")
+            vb = B2.CONTEXTO.get("voto_btc") or {}
+            if vb.get("limiar") is not None and not D2.velho("BTC"):  # a Bitcoin manda nas outras todas: virar de direção muda o risco de cada compra
+                fav = bool(vb.get("favor"))
+                if st.get("btc") is None or st["btc"] != fav and st.get("btc_em", "") < (lx.date() - timedelta(days=2)).isoformat() and manda("A Bitcoin voltou a subir" if fav else "A Bitcoin perdeu a força", "Volta a haver compras de cripto a passar em todas as condições, com menos risco. Abre a app para veres qual está à frente." if fav else
+                                                                    "A partir de agora, as compras de cripto passam a arriscadas: usa uma parte pequena do dinheiro. Não vendas a perder.", 4, "chart", f"btc:{lx.date()}:{int(fav)}", "/analisar/BTC"):
+                    if st.get("btc") is not None:
+                        st["btc_em"] = lx.date().isoformat()  # perto da fronteira muda e volta: um aviso de três em três dias chega
+                    st["btc"] = fav
+            tr = (escola.ler().get("trocas") or [None])[-1]
+            if tr and st.get("escola") != tr["dia"]:
+                if tr["dia"] < (lx.date() - timedelta(days=10)).isoformat() or manda("A app corrigiu-se na cripto", escola.frase(tr) + " Vê porquê nos Resultados.", 3, "mortar_board", f"escola:{tr['dia']}", "/resultados"):
+                    st["escola"] = tr["dia"]
             for typ, label in (("stock", "ações"), ("crypto", "cripto")):
                 top = next((x for x in lista if (x["tipo"] == "crypto") == (typ == "crypto")), None)
                 if not top:
@@ -286,7 +300,7 @@ def check(s: Session, so: str | None = None) -> dict:
         # esquece alertas de operações que já não existem e os dos dias que passaram
         ids = {str(o["id"]) for o in (get_state(s, f"ops:{u.id}") or {}).get("items") or []} | {str(p["id"]) for p in (get_state(s, f"nostop:{u.id}") or {}).get("positions") or []}
         velho = (lx.date() - timedelta(days=3)).isoformat()
-        st["sent"] = {k: v for k, v in done.items() if (k.split(":")[1] >= velho if k.startswith(("compra:", "ordem:")) else k.split(":")[0] in ids or not k.split(":")[0].isdigit())}
+        st["sent"] = {k: v for k, v in done.items() if (k.split(":")[1] >= velho if k.startswith(("compra:", "ordem:", "btc:", "escola:", "hot:")) else k.split(":")[0] in ids or not k.split(":")[0].isdigit())}
         set_state(s, key(u.id), st)
         if pu.get("mortos"):
             set_state(s, f"push:{u.id}", pu)

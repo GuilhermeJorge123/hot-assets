@@ -54,7 +54,7 @@ async def lifespan(app: FastAPI):
         stream_task.cancel()
 
 
-app = FastAPI(title="HOT ASSETS AI", version="3.5.0", lifespan=lifespan)
+app = FastAPI(title="HOT ASSETS AI", version="3.6.0", lifespan=lifespan)
 app.middleware("http")(csrf_guard)
 
 

@@ -15,7 +15,7 @@ from ..security import admin_user, current_user
 from ..v2 import cerebro as B
 from ..v2 import ciclo as K
 from ..v2 import compras as C
-from ..v2 import conversa, diario, empresa, erros, guarda, ia
+from ..v2 import conversa, diario, empresa, erros, escola, guarda, ia
 from ..v2 import dados as D
 from ..v2 import leitura as L
 from ..v2 import noticias as Q
@@ -248,6 +248,13 @@ def compra_apaga(origem: str, i: str, user: User = Depends(current_user), db: Se
     if not re.fullmatch(ORIGEM, origem):
         raise HTTPException(404, "Não encontrei essa compra.")
     return _mexe(db, lambda: C.apaga(db, user.id, origem, i))
+
+
+@router.get("/escola")
+async def escola_(user: User = Depends(current_user)):
+    """O que a app aprendeu: a regra que hoje escolhe a cripto do momento e como se saíram as outras."""
+    await _estado()
+    return ok(escola.vista())
 
 
 @router.get("/erros")

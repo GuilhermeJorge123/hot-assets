@@ -332,6 +332,32 @@ async def passo(lista: list[dict], aberta: bool) -> dict:
 CAMPOS = ("id", "dia", "classe", "sym", "nome", "origem", "decisao", "nota", "entrada", "em", "alvo", "limite", "ate", "porque", "aberta", "saida", "saiu", "motivo")
 
 
+def niveis() -> list[dict]:
+    """O preço de venda de cada Hot Asset que a app comprou a fingir: quem a seguiu tem de saber a hora de sair, no momento em que ela chega."""
+    out = []
+    for a in ler()["apostas"]:
+        if a["decisao"] != "comprar" or not a["aberta"]:
+            continue
+        cr, pct = a["classe"] == "crypto", T.pc(a["alvo"] / a["entrada"] - 1)
+        out.append({"m": f"hot:{a['id']}:pos", "sym": a["sym"], "d": 1, "p": a["alvo"], "t": f"Hora de vender {a['nome']}: chegou aos {pct}", "x": f"Aconselhei a compra a {T.num(a['entrada'])} dólares, no dia {a['dia'][8:10]}/{a['dia'][5:7]}, e está a {{p}}. Se a compraste, vende tudo agora."})
+        if not cr:
+            out.append({"m": f"hot:{a['id']}:neg", "sym": a["sym"], "d": -1, "p": a["limite"], "t": f"Sai de {a['nome']}: bateu no limite", "x": f"Aconselhei a compra a {T.num(a['entrada'])} dólares e está a {{p}}, no limite de perda. Se a compraste, vende tudo agora."})
+    return out
+
+
+def saidas(dias: int = 1) -> list[dict]:
+    """As vendas da simulação de hoje e de ontem, para avisar quem as seguiu."""
+    de = (date.today() - timedelta(days=dias)).isoformat()
+    out = []
+    for a in ler()["apostas"]:
+        if a["decisao"] != "comprar" or a["aberta"] or (a["saiu"] or "") < de or a["origem"] != "vivo":
+            continue
+        bom = a["motivo"] == "alvo"
+        t = f"Hora de vender {a['nome']}: chegou aos {T.pc(a['alvo'] / a['entrada'] - 1)}" if bom else f"Sai de {a['nome']}: {'bateu no limite' if a['motivo'] == 'limite' else 'acabou o prazo'}"
+        out.append({"m": f"hot:{a['id']}:{'pos' if bom else 'neg'}", "sym": a["sym"], "t": t, "x": f"Aconselhei a compra a {T.num(a['entrada'])} dólares, no dia {a['dia'][8:10]}/{a['dia'][5:7]}, e o preço de venda é {T.num(a['saida'])}. Se a compraste, vende tudo agora."})
+    return out
+
+
 def bruto() -> list[dict]:
     return [{k: a.get(k) for k in CAMPOS} for a in ler()["apostas"][-90:]]
 
